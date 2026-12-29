@@ -1,4 +1,4 @@
-use axum::{extract::{ws::{Message,WebSocket,WebSocketUpgrade},State},http::StatusCode,response::IntoResponse,routing::{get,post},Json,Router};
+use axum::{extract::{ws::{Message,WebSocket,WebSocketUpgrade},State},http::{StatusCode,HeaderMap},response::IntoResponse,routing::{delete,get,post},Json,Router};
 use enigo::{Axis,Button,Coordinate,Direction,Enigo,Key,Keyboard,Mouse,Settings};
 use qrcode::{render::unicode,QrCode};
 use rand::{Rng,RngCore};
@@ -40,6 +40,16 @@ async fn verify_pair(State(st):State<Arc<AppState>>,Json(body):Json<Value>)->Res
  Ok((StatusCode::CREATED,Json(json!({"sessionId":sid,"deviceId":did,"deviceToken":token,"expiresAt":s.expires,"hostInfo":st.host_info}))))
 }
 async fn discover(State(st):State<Arc<AppState>>)->Json<Value>{let sessions=st.sessions.lock().await;let hosts:Vec<Value>=sessions.iter().filter(|(_,s)|!s.consumed&&now()<s.pin_expires).map(|(id,s)|json!({"sessionId":id,"hostName":s.host_name,"hostOs":s.host_os,"online":true})).collect();Json(json!({"hosts":hosts}))}
+async fn revoke_pair(State(st):State<Arc<AppState>>,headers:HeaderMap,Json(body):Json<Value>)->Result<impl IntoResponse,(StatusCode,Json<Value>)>{
+ let token=headers.get("authorization").and_then(|h|h.to_str().ok()).and_then(|h|h.strip_prefix("Bearer ")).unwrap_or("");
+ let sid=body["sessionId"].as_str().unwrap_or("");let did=body["deviceId"].as_str().unwrap_or("");
+ if token.is_empty()||sid.is_empty()||did.is_empty(){return Err(api_error(StatusCode::UNAUTHORIZED,"Missing device credentials."));}
+ let mut sessions=st.sessions.lock().await;let s=sessions.get_mut(sid).ok_or_else(||api_error(StatusCode::NOT_FOUND,"Session not found."))?;
+ let valid=s.devices.get(did).map(|d|secure_eq(&d.token_hash,&hash(token))).unwrap_or(false);
+ if !valid{return Err(api_error(StatusCode::UNAUTHORIZED,"Invalid device credentials."));}
+ s.devices.remove(did);Ok((StatusCode::OK,Json(json!({"revoked":1}))))
+}
+
 async fn ws_route(ws:WebSocketUpgrade,State(st):State<Arc<AppState>>)->impl IntoResponse{ws.max_message_size(128*1024).on_upgrade(move|socket|handle_socket(socket,st))}
 async fn handle_socket(mut socket:WebSocket,st:Arc<AppState>){
  let first=tokio::time::timeout(std::time::Duration::from_secs(10),socket.recv()).await;
@@ -54,6 +64,7 @@ async fn handle_socket(mut socket:WebSocket,st:Arc<AppState>){
   Message::Text(raw)=>{let Ok(v)=serde_json::from_str::<Value>(&raw)else{continue;};if v["type"]=="ping"{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"pong","t":v["t"]}).to_string())).await;continue;}if v["type"]=="disconnect"{break;}if v["type"]!="input"{continue;}let seq=v["seq"].as_u64().unwrap_or(0);if seq<=last_seq{continue;}last_seq=seq;let result={let mut input=st.input.lock().unwrap();apply_input(&mut input,&v["payload"])};if let Err(e)=result{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"error","code":"input_unsupported","message":e}).to_string())).await;}}
   Message::Close(_)=>break,_=>{}
  }}
+ let mut input=st.input.lock().unwrap();release_all(&mut input);
 }
 fn map_key(key:&str,code:&str)->Option<Key>{Some(match key.to_lowercase().as_str(){
  "control"|"ctrl"=>Key::Control,"shift"=>Key::Shift,"alt"=>Key::Alt,"meta"|"command"|"super"=>Key::Meta,
@@ -62,6 +73,7 @@ fn map_key(key:&str,code:&str)->Option<Key>{Some(match key.to_lowercase().as_str
  "delete"=>Key::Delete,"home"=>Key::Home,"end"=>Key::End,"pageup"=>Key::PageUp,"pagedown"=>Key::PageDown,
  _=>{if code.starts_with("Key")&&code.len()==4{Key::Unicode(code.chars().last()?.to_ascii_lowercase())}else if code.starts_with("Digit")&&code.len()==6{Key::Unicode(code.chars().last()?)}else if key.chars().count()==1{Key::Unicode(key.chars().next()?)}else{return None;}}
 })}
+fn release_all(e:&mut Enigo){for k in [Key::Control,Key::Shift,Key::Alt,Key::Meta]{let _=e.key(k,Direction::Release);}for b in [Button::Left,Button::Right,Button::Middle]{let _=e.button(b,Direction::Release);}}
 fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str().unwrap_or(""){
  "mouse_move"=>{e.move_mouse(p["dx"].as_f64().unwrap_or(0.0).round() as i32,p["dy"].as_f64().unwrap_or(0.0).round() as i32,Coordinate::Rel).map_err(|x|x.to_string())?;}
  "mouse_button"=>{let b=match p["button"].as_str().unwrap_or("left"){"right"=>Button::Right,"middle"=>Button::Middle,_=>Button::Left};let d=match p["action"].as_str().unwrap_or("click"){"down"=>Direction::Press,"up"=>Direction::Release,_=>Direction::Click};e.button(b,d).map_err(|x|x.to_string())?;}
@@ -69,13 +81,13 @@ fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str(
  "key_event"=>{if let Some(k)=map_key(p["key"].as_str().unwrap_or(""),p["code"].as_str().unwrap_or("")){let d=if p["action"]=="down"{Direction::Press}else{Direction::Release};e.key(k,d).map_err(|x|x.to_string())?;}}
  "text_input"=>{let t=p["text"].as_str().unwrap_or("");if t.len()<=128{e.text(t).map_err(|x|x.to_string())?;}}
  "shortcut"=>{let id=p["id"].as_str().unwrap_or("");let key=match id{"copy"=>Some('c'),"paste"=>Some('v'),"cut"=>Some('x'),"undo"=>Some('z'),"select_all"=>Some('a'),"save"=>Some('s'),"find"=>Some('f'),"new_tab"=>Some('t'),"refresh"=>Some('r'),_=>None};if let Some(c)=key{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(Key::Unicode(c),Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}}
- "release_all"=>{for k in [Key::Control,Key::Shift,Key::Alt,Key::Meta]{let _=e.key(k,Direction::Release);}}
+ "release_all"=>{release_all(e);}
  "gamepad"=>return Err("Virtual gamepad is not available in this build. A signed OS virtual-HID driver is required.".into()),
  "media"=>return Err("Media-key mapping is not available in this build.".into()),_=>{}
  }Ok(())}
 #[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
  let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});
- let app=Router::new().route("/api/pair/create",post(create_pair)).route("/api/pair/verify",post(verify_pair)).route("/api/discover",get(discover)).route("/ws",get(ws_route)).with_state(st.clone()).layer(CorsLayer::permissive());
+ let app=Router::new().route("/api/pair/create",post(create_pair)).route("/api/pair/verify",post(verify_pair)).route("/api/discover",get(discover)).route("/api/pair/revoke",delete(revoke_pair)).route("/ws",get(ws_route)).with_state(st.clone()).layer(CorsLayer::permissive());
  let addr=SocketAddr::from(([0,0,0,0],PORT));println!("CURSORH Native Desktop Engine · {} · {}",st.host_info["platform"],st.host_info["arch"]);
  println!("Native mouse and keyboard input is initialised. Allow private-network access if prompted.");
  let listener=tokio::net::TcpListener::bind(addr).await.expect("Port 47832 is unavailable");let _=create_pair(State(st)).await;
