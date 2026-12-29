@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths: ["desktop-engine/**", ".github/workflows/desktop-engines.yml"]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: cursorh-release-assets
+  cancel-in-progress: false
 jobs:
   build:
     strategy:
@@ -15,12 +18,15 @@ jobs:
           - os: windows-latest
             name: windows
             binary: cursorh-engine.exe
+            asset: CURSORH-Windows.exe
           - os: ubuntu-latest
             name: linux
             binary: cursorh-engine
+            asset: CURSORH-Linux
           - os: macos-latest
             name: macos
             binary: cursorh-engine
+            asset: CURSORH-macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -35,9 +41,30 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp "desktop-engine/target/release/${{ matrix.binary }}" "dist/${{ matrix.binary }}"
+          cp "desktop-engine/target/release/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
         with:
           name: CURSORH-Desktop-${{ matrix.name }}
           path: dist/*
           retention-days: 30
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download platform binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: CURSORH-Desktop-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish desktop engine release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: CURSORH v0.1.0
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: release-assets/*
+          body: "First native desktop engine builds for Windows, Linux and macOS. Review platform permissions and limitations in the desktop-engine README."

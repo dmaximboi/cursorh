@@ -18,10 +18,12 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
  const videoRef=useRef<HTMLVideoElement|null>(null);
  const streamRef=useRef<MediaStream|null>(null);
  const timerRef=useRef<number|null>(null);
+ const scannerRef=useRef<{stop:()=>void}|null>(null);
  const busyRef=useRef(false);
  const pairedRef=useRef(false);
  const stopCamera=useCallback(()=>{
   if(timerRef.current!==null){window.clearInterval(timerRef.current);timerRef.current=null;}
+  scannerRef.current?.stop();scannerRef.current=null;
   streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=null;busyRef.current=false;setScanning(false);
  },[]);
  useEffect(()=>{if(!open)stopCamera();return()=>stopCamera();},[open,stopCamera]);
@@ -40,17 +42,17 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
  const startCamera=async()=>{
   setQrError(null);pairedRef.current=false;
   if(!capabilities.camera||!capabilities.secureContext){setQrError('Camera scanning needs camera permission and a secure app context.');return;}
-  const Detector=(window as unknown as {BarcodeDetector?:new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<Array<{rawValue?:string}>>}}).BarcodeDetector as unknown as (new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<Array<{rawValue?:string}>>})|undefined;
-  if(!Detector){setQrError('QR scanning is not supported by this WebView. Update Android System WebView or use the manual QR-payload fallback below.');return;}
   try{
-   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-   streamRef.current=stream;if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}
-   setScanning(true);const detector=new Detector({formats:['qr_code']});
-   timerRef.current=window.setInterval(async()=>{
-    const video=videoRef.current;if(busyRef.current||!video||video.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||pairedRef.current)return;
-    busyRef.current=true;try{const codes=await detector.detect(video);const raw=codes.find(x=>x.rawValue)?.rawValue;if(raw)await parseAndPairQr(raw);}catch{}finally{busyRef.current=false;}
-   },300);
-  }catch{setQrError('Camera permission was denied or the camera is unavailable.');stopCamera();}
+   const {BrowserMultiFormatReader}=await import('@zxing/browser');
+   const reader=new BrowserMultiFormatReader();
+   const video=videoRef.current;
+   if(!video)throw new Error('Camera preview is unavailable.');
+   setScanning(true);
+   const controls=await reader.decodeFromVideoDevice(undefined,video,(result)=>{
+    if(result&&!pairedRef.current&&!busyRef.current){busyRef.current=true;void parseAndPairQr(result.getText()).finally(()=>{busyRef.current=false;});}
+   });
+   scannerRef.current=controls;
+  }catch(e){setQrError(e instanceof Error?e.message:'Camera permission was denied or the camera is unavailable.');stopCamera();}
  };
  if(!open)return null;
  const busy=state==='pairing'||state==='connecting'||state==='authenticating';

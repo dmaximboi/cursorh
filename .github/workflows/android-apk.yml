@@ -5,7 +5,10 @@ on:
     branches: [main]
     paths: ["src/**", "public/**", "index.html", "capacitor.config.json", "package.json", ".github/workflows/android-apk.yml"]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: cursorh-release-assets
+  cancel-in-progress: false
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -38,10 +41,22 @@ jobs:
       - name: Build APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
-      - name: Upload installable APK
+      - name: Stage installable APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk CURSORH-Android.apk
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: CURSORH-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: CURSORH-Android.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish Android APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: CURSORH v0.1.0
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: CURSORH-Android.apk
+          body: "First installable Android controller build. This debug-signed APK is for testing; a persistent private release keystore must be configured before stable in-place updates or Play Store distribution."
