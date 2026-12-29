@@ -124,12 +124,26 @@ fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str(
  "mouse_scroll"=>{let sx=p["sx"].as_f64().unwrap_or(0.0).round() as i32;let sy=p["sy"].as_f64().unwrap_or(0.0).round() as i32;if sy!=0{e.scroll(sy/20,Axis::Vertical).map_err(|x|x.to_string())?;}if sx!=0{e.scroll(sx/20,Axis::Horizontal).map_err(|x|x.to_string())?;}}
  "key_event"=>{if let Some(k)=map_key(p["key"].as_str().unwrap_or(""),p["code"].as_str().unwrap_or("")){let d=if p["action"]=="down"{Direction::Press}else{Direction::Release};e.key(k,d).map_err(|x|x.to_string())?;}}
  "text_input"=>{let t=p["text"].as_str().unwrap_or("");if t.len()<=128{e.text(t).map_err(|x|x.to_string())?;}}
- "shortcut"=>{let id=p["id"].as_str().unwrap_or("");let key=match id{"copy"=>Some('c'),"paste"=>Some('v'),"cut"=>Some('x'),"undo"=>Some('z'),"select_all"=>Some('a'),"save"=>Some('s'),"find"=>Some('f'),"new_tab"=>Some('t'),"refresh"=>Some('r'),_=>None};if let Some(c)=key{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(Key::Unicode(c),Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}}
+ "shortcut"=>{let id=p["id"].as_str().unwrap_or("");let key=match id{
+  "copy"=>Some(Key::Unicode('c')),"paste"=>Some(Key::Unicode('v')),"cut"=>Some(Key::Unicode('x')),"undo"=>Some(Key::Unicode('z')),
+  "select_all"=>Some(Key::Unicode('a')),"save"=>Some(Key::Unicode('s')),"find"=>Some(Key::Unicode('f')),"new_tab"=>Some(Key::Unicode('t')),"refresh"=>Some(Key::Unicode('r')),
+  "slide_prev"=>Some(Key::LeftArrow),"slide_next"=>Some(Key::RightArrow),"present_start"=>Some(Key::F5),"present_end"=>Some(Key::Escape),"black_screen"=>Some(Key::Unicode('b')),_=>None};
+  if let Some(k)=key{let use_modifier=matches!(id,"copy"|"paste"|"cut"|"undo"|"select_all"|"save"|"find"|"new_tab"|"refresh");if use_modifier{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(k,Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}else{e.key(k,Direction::Click).map_err(|x|x.to_string())?;}}
  "release_all"=>{release_all(e);}
  "gamepad"=>apply_gamepad(e,p)?,
  "media"=>apply_media(e,p["command"].as_str().unwrap_or(""))?,
- "presentation"=>{let key=match p["command"].as_str().unwrap_or(""){"start"=>Some(Key::F5),"end"=>Some(Key::Escape),"prev"=>Some(Key::LeftArrow),"next"=>Some(Key::RightArrow),"black_screen"=>Some(Key::Unicode('b')),_=>None};if let Some(k)=key{e.key(k,Direction::Click).map_err(|x|x.to_string())?;}},
- "power"|"display"|"system"=>return Err("This operating-system action is not implemented by the current desktop engine build.".into()),_=>{}
+ "presentation"=>{let command=p["command"].as_str().unwrap_or("");match command{
+  "start"=>{e.key(Key::F5,Direction::Click).map_err(|x|x.to_string())?;},
+  "end"=>{e.key(Key::Escape,Direction::Click).map_err(|x|x.to_string())?;},
+  "prev"=>{e.key(Key::LeftArrow,Direction::Click).map_err(|x|x.to_string())?;},
+  "next"=>{e.key(Key::RightArrow,Direction::Click).map_err(|x|x.to_string())?;},
+  "black_screen"=>{e.key(Key::Unicode('b'),Direction::Click).map_err(|x|x.to_string())?;},
+  "white_screen"=>{e.key(Key::Unicode('w'),Direction::Click).map_err(|x|x.to_string())?;},
+  "laser_on"|"laser_off"=>{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(Key::Unicode('l'),Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;},
+  "laser_move"=>{let (w,h)=e.main_display().map_err(|x|x.to_string())?;let x=(p["x"].as_f64().unwrap_or(0.5)*w as f64).round() as i32;let y=(p["y"].as_f64().unwrap_or(0.5)*h as f64).round() as i32;e.move_mouse(x,y,Coordinate::Abs).map_err(|x|x.to_string())?;},
+  _=>{}
+ }},
+ "power"|"display"|"system"=>return Err("This operating-system action is not implemented by the current desktop engine build.".into())_=>{}
  }Ok(())}
 #[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
  let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});
