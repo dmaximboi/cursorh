@@ -19,3 +19,5 @@ The phone and desktop must be able to reach each other over a local network. The
 - Linux: default build targets X11. Wayland support is not guaranteed in this first build.
 
 Build with Rust stable using cargo build --release. GitHub Actions builds separate native executables for Windows, Linux and macOS.
+
+Build status is tracked by the repository's native multi-platform CI workflow.
