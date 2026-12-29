@@ -128,7 +128,7 @@ fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str(
   "copy"=>Some(Key::Unicode('c')),"paste"=>Some(Key::Unicode('v')),"cut"=>Some(Key::Unicode('x')),"undo"=>Some(Key::Unicode('z')),
   "select_all"=>Some(Key::Unicode('a')),"save"=>Some(Key::Unicode('s')),"find"=>Some(Key::Unicode('f')),"new_tab"=>Some(Key::Unicode('t')),"refresh"=>Some(Key::Unicode('r')),
   "slide_prev"=>Some(Key::LeftArrow),"slide_next"=>Some(Key::RightArrow),"present_start"=>Some(Key::F5),"present_end"=>Some(Key::Escape),"black_screen"=>Some(Key::Unicode('b')),_=>None};
-  if let Some(k)=key{let use_modifier=matches!(id,"copy"|"paste"|"cut"|"undo"|"select_all"|"save"|"find"|"new_tab"|"refresh");if use_modifier{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(k,Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}else{e.key(k,Direction::Click).map_err(|x|x.to_string())?;}}
+  if let Some(k)=key{let use_modifier=matches!(id,"copy"|"paste"|"cut"|"undo"|"select_all"|"save"|"find"|"new_tab"|"refresh");if use_modifier{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(k,Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}else{e.key(k,Direction::Click).map_err(|x|x.to_string())?;}}}
  "release_all"=>{release_all(e);}
  "gamepad"=>apply_gamepad(e,p)?,
  "media"=>apply_media(e,p["command"].as_str().unwrap_or(""))?,
