@@ -765,9 +765,9 @@ export function SettingsView({
 
               <p className="text-[var(--text-muted)] leading-relaxed pt-2 border-t border-[var(--border-hairline)]">
                 CURSORH Mobile pairs with the native desktop engine by scanning its one-time QR code.
-                The desktop engine supports real mouse, keyboard, media keys and presentation shortcuts on Windows, macOS
-                and Linux. Gamepad controls currently map to keyboard/mouse actions; native virtual-HID
-                controller support is still in development. Both devices must share a reachable local network.
+                The desktop engine supports real mouse, keyboard, media keys, presentation shortcuts, numpad and macro input on Windows, macOS
+                and Linux. Gamepad controls map to keyboard/mouse actions; native virtual-HID support is still in development.
+                Power, display and system-setting controls are hidden until their native implementations are ready. Both devices must share a reachable local network.
               </p>
             </div>
           )}

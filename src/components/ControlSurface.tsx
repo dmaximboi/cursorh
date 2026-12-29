@@ -6,16 +6,13 @@ import {
   Grid2x2,
   Hash,
   LayoutGrid,
-  Monitor,
   MonitorOff,
   Music,
   Pause,
   Play,
-  Power,
   Presentation,
   SkipBack,
   SkipForward,
-  Sliders,
   Video,
   Volume1,
   Volume2,
@@ -34,10 +31,7 @@ import type {CursorhSettings} from '../lib/settings';
 import {GameControllerSurface} from './tools/GameControllerSurface';
 import {PresentationSurface} from './tools/PresentationSurface';
 import {NumpadSurface} from './tools/NumpadSurface';
-import {PowerControlsSurface} from './tools/PowerControlsSurface';
 import {MacroPadSurface} from './tools/MacroPadSurface';
-import {DisplayControlsSurface} from './tools/DisplayControlsSurface';
-import {SystemPanelSurface} from './tools/SystemPanelSurface';
 import {CustomDeckSurface} from './tools/CustomDeckSurface';
 
 interface ControlSurfaceProps {
@@ -57,10 +51,7 @@ const TOOL_TABS: Array<{
   {id: 'gamepad', label: 'Game', icon: Gamepad2},
   {id: 'presentation', label: 'Slides', icon: Presentation},
   {id: 'numpad', label: 'Numpad', icon: Hash},
-  {id: 'power', label: 'Power', icon: Power},
   {id: 'macros', label: 'Macros', icon: Zap},
-  {id: 'display', label: 'Display', icon: Monitor},
-  {id: 'system', label: 'System', icon: Sliders},
   {id: 'deck', label: 'Deck', icon: LayoutGrid},
 ];
 
@@ -337,32 +328,8 @@ export function ControlSurface({
           />
         )}
 
-        {activeTool === 'power' && (
-          <PowerControlsSurface
-            connected={connected}
-            settings={settings}
-            onSendInput={onSendInput}
-          />
-        )}
-
         {activeTool === 'macros' && (
           <MacroPadSurface
-            connected={connected}
-            settings={settings}
-            onSendInput={onSendInput}
-          />
-        )}
-
-        {activeTool === 'display' && (
-          <DisplayControlsSurface
-            connected={connected}
-            settings={settings}
-            onSendInput={onSendInput}
-          />
-        )}
-
-        {activeTool === 'system' && (
-          <SystemPanelSurface
             connected={connected}
             settings={settings}
             onSendInput={onSendInput}
