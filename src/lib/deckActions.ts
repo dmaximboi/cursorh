@@ -15,9 +15,6 @@ export const ACTION_KIND_OPTIONS: Array<{value: DeckAction['kind']; label: strin
   {value: 'shortcut', label: 'Shortcut'},
   {value: 'media', label: 'Media'},
   {value: 'presentation', label: 'Slides'},
-  {value: 'display', label: 'Display'},
-  {value: 'system', label: 'System'},
-  {value: 'power', label: 'Power'},
   {value: 'text_input', label: 'Text'},
   {value: 'macro', label: 'Macro'},
 ];

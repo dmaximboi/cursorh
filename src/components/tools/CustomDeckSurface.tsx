@@ -177,7 +177,7 @@ export function CustomDeckSurface({
   };
 
   const triggerTile = async (tile: DeckTile) => {
-    if (editing) return;
+    if (editing || ['power', 'display', 'system'].includes(tile.action.kind)) return;
     triggerHaptic(settings.haptics, 9);
     triggerMechanicalClick(settings.soundFeedback, 1.05);
 
@@ -187,6 +187,7 @@ export function CustomDeckSurface({
       if (!targetMacro) return;
       setRunningTileId(tile.id);
       for (const step of targetMacro.steps) {
+        if (['power', 'display', 'system'].includes(step.action.kind)) continue;
         onSendInput(deckActionToPayload(step.action));
         if (step.delayMs > 0) {
           await new Promise((res) => window.setTimeout(res, Math.min(2000, step.delayMs)));
@@ -344,7 +345,7 @@ export function CustomDeckSurface({
           <div className="hw-panel rounded-xl p-6 text-center space-y-2">
             <p className="text-xs text-[var(--text-secondary)]">Your hardware deck is empty.</p>
             <p className="text-[11px] text-[var(--text-muted)]">
-              Tap Add Tile to build your own grid of shortcuts, media, display, system, power, text, or macro keys.
+              Add shortcuts, media, presentation controls, text actions or macros to build your own hardware deck.
             </p>
           </div>
         ) : (
@@ -352,16 +353,19 @@ export function CustomDeckSurface({
             {deck.tiles.map((tile, idx) => {
               const Icon = ICON_MAP[tile.icon] ?? Zap;
               const isRunning = runningTileId === tile.id;
+              const unsupported = ['power', 'display', 'system'].includes(tile.action.kind);
               return (
                 <div
                   key={tile.id}
                   className={`${
-                    tile.accent || isRunning ? 'hw-cap-accent' : 'hw-cap'
+                    unsupported ? 'hw-cap opacity-45' : tile.accent || isRunning ? 'hw-cap-accent' : 'hw-cap'
                   } rounded-xl p-3 flex flex-col justify-between gap-2 min-h-[96px]`}
                 >
                   <button
                     type="button"
                     onClick={() => void triggerTile(tile)}
+                    disabled={unsupported}
+                    title={unsupported ? 'This action is not supported by the current desktop engine.' : undefined}
                     className="w-full flex-1 flex flex-col items-start justify-between text-left gap-2"
                   >
                     <Icon className="w-5 h-5" />
@@ -372,7 +376,7 @@ export function CustomDeckSurface({
                           tile.accent || isRunning ? 'text-white/75' : 'text-[var(--text-muted)]'
                         }`}
                       >
-                        {describeDeckAction(tile.action, macros)}
+                        {unsupported ? 'Not available in this engine build' : describeDeckAction(tile.action, macros)}
                       </div>
                     </div>
                   </button>
