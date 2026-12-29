@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-signal: #e0632a;
+  --color-signal-hover: #c8541f;
+  --color-signal-soft: rgba(224, 99, 42, 0.14);
+
+  --color-graphite-950: #0d0e10;
+  --color-graphite-900: #141517;
+  --color-graphite-850: #1a1c1f;
+  --color-graphite-800: #212428;
+  --color-graphite-700: #2c3036;
+  --color-graphite-600: #3d424a;
+  --color-graphite-500: #5c626b;
+  --color-graphite-400: #8a9099;
+  --color-graphite-300: #b2b7be;
+  --color-graphite-200: #d5d8dc;
+  --color-graphite-100: #e7e8e5;
+  --color-graphite-50: #f4f4f1;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --surface-canvas: #f4f4f1;
+    --surface-panel: #eaeae6;
+    --surface-cap: #ffffff;
+    --surface-cap-active: #e4e4df;
+    --surface-well: #dfdfda;
+    --border-hairline: rgba(20, 21, 23, 0.11);
+    --border-strong: rgba(20, 21, 23, 0.2);
+    --text-primary: #141517;
+    --text-secondary: #4e535a;
+    --text-muted: #6e737b;
+    --shadow-cap: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 2px 3px rgba(0, 0, 0, 0.08), 0 1px 0 rgba(0, 0, 0, 0.1);
+    --shadow-cap-pressed: 0 1px 2px rgba(0, 0, 0, 0.14) inset;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --surface-canvas: #0f1012;
+    --surface-panel: #15171a;
+    --surface-cap: #1f2226;
+    --surface-cap-active: #16181b;
+    --surface-well: #0b0c0e;
+    --border-hairline: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text-primary: #f1f2f0;
+    --text-secondary: #a5abb3;
+    --text-muted: #767d87;
+    --shadow-cap: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(0, 0, 0, 0.65);
+    --shadow-cap-pressed: 0 2px 4px rgba(0, 0, 0, 0.6) inset;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+}
+
+.hw-canvas {
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+.hw-panel {
+  background-color: var(--surface-panel);
+  border: 1px solid var(--border-hairline);
+}
+
+.hw-well {
+  background-color: var(--surface-well);
+  border: 1px solid var(--border-hairline);
+}
+
+.hw-cap {
+  background-color: var(--surface-cap);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-cap);
+  transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), background-color 110ms ease, border-color 110ms ease;
+}
+
+.hw-cap:active,
+.hw-cap[data-pressed="true"] {
+  background-color: var(--surface-cap-active);
+  box-shadow: var(--shadow-cap-pressed);
+  transform: translateY(1px);
+}
+
+.hw-cap-accent {
+  background-color: #e0632a;
+  color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 2px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), background-color 110ms ease;
+}
+
+.hw-cap-accent:hover {
+  background-color: #c8541f;
+}
+
+.hw-cap-accent:active {
+  transform: translateY(1px);
+}
+
+/* Precision anodized micro-dot surface for touchpad */
+.hw-trackpad-surface {
+  background-color: var(--surface-well);
+  background-image: radial-gradient(rgba(138, 144, 153, 0.14) 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
+  border: 1px solid var(--border-strong);
+}
+
+.dark .hw-trackpad-surface {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.75px, transparent 0.75px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Clean custom range sliders */
+input[type="range"].hw-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  outline: none;
+}
+
+input[type="range"].hw-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #e0632a;
+  border: 2px solid var(--surface-cap);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+input[type="range"].hw-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #e0632a;
+  border: 2px solid var(--surface-cap);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-cap,
+  .hw-cap-accent {
+    transition: none;
+  }
+}

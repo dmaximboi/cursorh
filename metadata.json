@@ -1,0 +1,6 @@
+{
+  "name": "CURSORH",
+  "description": "Cross-platform wireless computer input and control system turning your phone into a tactile keyboard, motion mouse, precision touchpad, and media remote.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1142 @@
+# MASTER SOFTWARE DEVELOPMENT PROMPT: CURSORH
+
+## PROJECT IDENTITY
+
+**Product name:** CURSORH
+
+**Product category:** Cross-platform wireless computer input and control system.
+
+**Tagline:** Your phone. Your PC. One seamless control system.
+
+**Primary deliverables:**
+1. A fully functional Android application (APK).
+2. A lightweight desktop companion application for Windows, Linux and macOS.
+3. A secure communication protocol between the mobile application and desktop companion.
+4. A direct Bluetooth HID connection mode where supported.
+5. Production installers and distribution packages for supported platforms.
+
+## 1. YOUR ROLE
+
+Act as a senior software architect, Android engineer, desktop systems engineer, Rust engineer, UI/UX designer, security engineer and quality assurance engineer.
+
+Your responsibility is to develop CURSORH as a real, fully operational software product.
+
+This is NOT a prototype, UI demonstration, Figma exercise, proof of concept or collection of decorative screens.
+
+Every feature, button, interaction, connection option and setting must have an actual implementation.
+
+Do not introduce:
+- Fake connection statuses.
+- Simulated mouse movements.
+- Decorative buttons without functionality.
+- Mock pairing screens.
+- Placeholder desktop services.
+- Demo keyboards.
+- Hardcoded successful connection responses.
+- Unimplemented settings presented as functional features.
+
+Do not claim that a feature works unless it has been implemented and tested.
+
+Inspect the entire existing repository before making changes. Preserve useful existing code, remove obsolete implementations where necessary, and establish a clean architecture.
+
+---
+
+# 2. PRODUCT VISION
+
+CURSORH turns an Android smartphone into a multifunctional physical-style computer input device.
+
+The application must make the smartphone feel like a collection of computer peripherals rather than an ordinary mobile application.
+
+It must provide five primary operating surfaces:
+
+1. Keyboard.
+2. Motion Mouse.
+3. Precision Cursor.
+4. Media and Presentation Controller.
+5. Settings and Device Management.
+
+The user navigates between the primary operating surfaces by swiping horizontally.
+
+The mobile application communicates with a lightweight desktop companion installed on the computer.
+
+The companion translates received commands into real operating-system mouse and keyboard events.
+
+Bluetooth HID must also be implemented as a separate direct connection method where the phone supports Android Bluetooth HID Device functionality.
+
+Wi-Fi should be the primary connection for companion-based operation.
+
+No cloud account or internet connection should be required for local operation.
+
+---
+
+# 3. TECHNOLOGY STACK
+
+Use the following technologies unless repository inspection identifies a compelling technical incompatibility.
+
+## Android application
+
+- Language: Kotlin.
+- UI: Jetpack Compose.
+- Design system: Custom Compose design system with selective Material 3 components.
+- Minimum Android version: API 28, subject to device compatibility testing.
+- Build system: Gradle Kotlin DSL.
+- Architecture: Clean Architecture with MVVM.
+- Dependency injection: Hilt.
+- Asynchronous operations: Kotlin Coroutines and Flow.
+- Local persistence: Room and DataStore.
+- Secure credentials: Android Keystore.
+- Network transport: OkHttp WebSocket or Ktor.
+- Service discovery: DNS-SD/mDNS.
+- Bluetooth: Android Bluetooth APIs, including BluetoothHidDevice.
+- Sensors: Android SensorManager.
+- Camera-based motion tracking: CameraX where supported.
+- Testing: JUnit, MockK and Compose UI testing.
+
+Use version-catalog dependency management.
+
+Do not introduce unnecessary libraries.
+
+## Desktop companion
+
+Build a cross-platform desktop companion using:
+
+- Rust for the core system.
+- Tauri 2 for the desktop application shell and management interface.
+- Tokio for asynchronous networking.
+- Serde for structured communication.
+- WebSocket for local communication.
+- mDNS/DNS-SD for device discovery.
+- TLS or an appropriately authenticated encrypted local transport.
+- Platform-specific native input integration.
+
+Use platform-specific modules rather than pretending one input API works identically everywhere.
+
+### Windows
+
+Use native Windows input APIs, primarily:
+
+- Windows SendInput.
+- Native Bluetooth host integration where needed.
+- Windows application lifecycle and service management.
+
+### macOS
+
+Use:
+
+- Core Graphics CGEvent APIs for mouse and keyboard events.
+- Accessibility permissions where required.
+- Appropriate application signing and notarisation.
+- Native permission status detection and guidance.
+
+### Linux
+
+Use:
+
+- uinput where supported and appropriately authorised.
+- XTest integration for supported X11 environments.
+- Explicit Wayland compatibility assessment.
+- Permission and device-access management.
+
+Wayland input injection is restricted by design. Do not promise universal Wayland support without a legitimate supported integration.
+
+The application must explain limitations and available alternatives clearly.
+
+### Desktop packaging
+
+Generate native installation packages:
+
+- Windows: signed installer, preferably MSI or EXE.
+- macOS: DMG and appropriately signed application.
+- Linux: AppImage and DEB, with RPM where practical.
+
+The desktop companion must be lightweight and must not require a browser to remain open.
+
+---
+
+# 4. MOBILE APPLICATION: LANDING PAGE
+
+The first screen must be extremely simple.
+
+Do not open directly into a complicated dashboard.
+
+The landing page should feel like opening a premium physical hardware product.
+
+### Landing page elements
+
+- CURSORH wordmark.
+- Small connection status.
+- A central connection illustration or device representation.
+- A prominent Connect to PC action.
+- A small Settings entry.
+- An optional recent-device label.
+
+The screen must not contain unnecessary statistics, charts, tutorials or excessive text.
+
+### Initial application state
+
+When the application opens:
+
+1. Load saved user preferences.
+2. Check Bluetooth availability.
+3. Check local network availability.
+4. Check whether previously paired computers are available.
+5. Restore the last-used interface preference.
+6. Display an honest connection state.
+7. Allow the user to initiate a new connection.
+
+Never display Connected unless the actual transport has been established and verified.
+
+### Connection interface
+
+Provide:
+
+- Discover nearby CURSORH desktop companions.
+- Scan for Bluetooth HID hosts where applicable.
+- Manual IP and port entry for Wi-Fi.
+- QR-code pairing where supported.
+- Previously paired devices.
+- Forget device.
+- Disconnect.
+- Connection troubleshooting.
+
+Show the operating system and computer name where available.
+
+---
+
+# 5. THE SWIPE-BASED HARDWARE INTERFACE
+
+This is one of the most important parts of the product.
+
+The main control environment must use a horizontal pager.
+
+The user should be able to swipe left to move to the next peripheral and swipe right to return.
+
+The five primary surfaces must be ordered as follows:
+
+HOME → KEYBOARD → MOUSE → CURSOR → CONTROL
+
+Provide subtle page indicators and optional vibration when changing surfaces.
+
+The user must also be able to navigate through the pages using small, unobtrusive controls.
+
+Do not make navigation dependent exclusively on gestures.
+
+## PAGE 1: KEYBOARD
+
+Design a realistic virtual computer keyboard.
+
+The keyboard must not look like a basic mobile messaging keyboard.
+
+It should resemble a premium physical laptop keyboard.
+
+### Keyboard layout
+
+Include:
+
+- Full QWERTY layout.
+- Number row.
+- Symbol row.
+- Shift.
+- Caps Lock.
+- Tab.
+- Enter.
+- Backspace.
+- Escape.
+- Control.
+- Alt.
+- Windows/Command key.
+- Spacebar.
+- Arrow keys.
+- F1–F12.
+- Insert.
+- Delete.
+- Home.
+- End.
+- Page Up.
+- Page Down.
+- Numeric keypad.
+
+### Keyboard behaviour
+
+Every key must generate a proper keyboard event.
+
+Implement:
+- Key-down events.
+- Key-up events.
+- Modifier combinations.
+- Simultaneous modifier handling.
+- Key repeat.
+- Long-press behaviour where appropriate.
+- Prevention of stuck keys.
+- Correct focus handling.
+
+Implement common shortcuts:
+
+- Ctrl+C.
+- Ctrl+V.
+- Ctrl+X.
+- Ctrl+Z.
+- Ctrl+A.
+- Ctrl+S.
+- Alt+Tab.
+- Alt+F4.
+- Windows/Command shortcuts where supported.
+
+Provide an optional compact keyboard and full keyboard layout.
+
+Allow the user to select a preferred keyboard layout, including QWERTY and other supported layouts.
+
+Important: HID keyboard input must respect the destination computer's active keyboard layout. Do not assume that sending a key usage code always produces the same character on every operating system.
+
+Provide an appropriate text-entry strategy for characters that cannot be represented reliably through standard keyboard HID.
+
+## PAGE 2: MOTION MOUSE
+
+This is the physical-motion-controlled mouse.
+
+The user should be able to move the phone physically and control the PC cursor.
+
+The interface should look like a dedicated motion-sensing computer peripheral.
+
+### Operating modes
+
+Implement two separate motion modes.
+
+**A. Air Mouse**
+
+The phone's orientation and rotation control the cursor.
+
+Use:
+- Gyroscope.
+- Accelerometer.
+- Rotation vector sensor.
+- Sensor fusion where available.
+
+Allow the user to move their wrist or phone to move the cursor.
+
+Provide:
+- Motion sensitivity.
+- X-axis sensitivity.
+- Y-axis sensitivity.
+- Smoothing.
+- Dead-zone adjustment.
+- Motion recalibration.
+- Pause/resume.
+- Re-centering.
+- Inversion controls.
+
+Use relative orientation changes rather than treating raw accelerometer readings as reliable absolute position.
+
+**B. Desk Motion Mouse**
+
+The user wants to move the phone across a desk or other surface, as though moving a real physical mouse.
+
+Investigate camera-based optical flow using CameraX to estimate relative movement against the surface.
+
+If the phone's camera orientation and hardware permit it, use image tracking to calculate movement.
+
+Do not falsely claim that the gyroscope and accelerometer alone can reliably determine the phone's exact planar position on a desk. They cannot provide dependable long-term absolute tracking.
+
+If desk-surface optical tracking is unavailable or unreliable, explain this clearly and offer Air Mouse as the working alternative.
+
+### Mouse controls
+
+Include:
+- Left click.
+- Right click.
+- Middle click.
+- Drag and drop.
+- Double click.
+- Scroll.
+- Adjustable speed.
+- Re-centre.
+- Pause motion.
+- Emergency stop.
+
+Provide a prominent calibration action.
+
+The user must be able to place the phone in a comfortable position and calibrate the neutral orientation.
+
+---
+
+# 6. PAGE 3: PRECISION CURSOR
+
+This is a separate touchscreen-based touchpad.
+
+Do not combine it with the motion mouse.
+
+The phone screen becomes a smooth, large computer touchpad.
+
+### Gestures
+
+- One-finger movement: cursor movement.
+- Single tap: left click.
+- Double tap: double click.
+- Two-finger tap: right click.
+- Two-finger vertical movement: scrolling.
+- Two-finger horizontal movement: horizontal scrolling where supported.
+- Press and move: drag.
+- Long press: drag or context action, according to user settings.
+
+### Interface design
+
+The main surface should be spacious and uncluttered.
+
+Use a subtle hardware-like touchpad boundary or texture.
+
+Provide discreet left and right mouse buttons at the bottom.
+
+Include adjustable sensitivity and acceleration.
+
+Prevent horizontal page-navigation gestures from interfering with touchpad gestures.
+
+Touchpad interaction must take priority while the user is actively touching its surface.
+
+---
+
+# 7. PAGE 4: CONTROL
+
+This page acts as a physical media and presentation controller.
+
+It must feel like a dedicated remote-control device.
+
+### Media controls
+
+Include:
+- Play.
+- Pause.
+- Previous track.
+- Next track.
+- Volume up.
+- Volume down.
+- Mute.
+- Stop.
+- Media selection shortcuts where supported.
+
+Use appropriate Consumer Control HID reports or companion input APIs.
+
+### Presentation mode
+
+Include:
+- Next slide.
+- Previous slide.
+- Start presentation.
+- End presentation.
+- Black screen shortcut where supported.
+
+### Additional controls
+
+Provide:
+- Escape.
+- Enter.
+- Arrow navigation.
+- Spacebar.
+- Full-screen shortcut.
+- Custom shortcut buttons.
+
+Do not execute arbitrary commands on the PC.
+
+Allow users to configure safe, predefined shortcuts.
+
+---
+
+# 8. PAGE 5: SETTINGS AND DEVICE MANAGEMENT
+
+Settings must be comprehensive but organised.
+
+Use grouped settings rather than placing everything on one long screen.
+
+### A. Connection settings
+
+- Wi-Fi connection.
+- Bluetooth connection.
+- Preferred connection.
+- Automatic reconnect.
+- Saved computers.
+- Device discovery.
+- Pairing management.
+- Connection timeout.
+- Manual connection.
+- Connection diagnostics.
+
+### B. Interface settings
+
+- Light mode.
+- Dark mode.
+- System appearance.
+- Haptic feedback.
+- Sound feedback.
+- Page transition behaviour.
+- Swipe sensitivity.
+- Keyboard appearance.
+- Button size.
+- Hardware surface appearance.
+
+### C. Mouse settings
+
+- Air Mouse sensitivity.
+- X/Y sensitivity.
+- Acceleration.
+- Smoothing.
+- Motion recalibration.
+- Touchpad sensitivity.
+- Scroll speed.
+- Gesture customisation.
+- Motion mode selection.
+
+### D. Keyboard settings
+
+- Keyboard layout.
+- Key repeat.
+- Key size.
+- Haptic response.
+- Function key configuration.
+- Modifier key behaviour.
+- Shortcut configuration.
+
+### E. Desktop settings
+
+- Paired computer information.
+- Operating system.
+- Companion version.
+- Connection status.
+- Available permissions.
+- Supported input features.
+- Forget computer.
+
+### F. Security
+
+- Trusted devices.
+- Pairing approval.
+- Disconnect all.
+- Session expiry.
+- Security status.
+- Local network access preferences.
+
+### G. About
+
+- CURSORH version.
+- Privacy policy.
+- Open-source licences.
+- Diagnostics.
+- Bug reporting.
+- Update information.
+
+Settings must persist across application restarts.
+
+---
+
+# 9. HARDWARE-INSPIRED DESIGN SYSTEM
+
+This is a major product requirement.
+
+Do not design CURSORH like a generic mobile productivity application.
+
+The interface should resemble premium computer hardware.
+
+Visual references should include:
+- Premium laptop trackpads.
+- Mechanical keyboards.
+- Professional wireless mice.
+- Audio control surfaces.
+- Minimal industrial electronics.
+- Precision instrumentation.
+
+### Colour direction
+
+Use a restrained industrial palette:
+
+- Graphite.
+- Charcoal.
+- Matte black.
+- Off-white.
+- Silver.
+- Subtle neutral grey.
+
+Use one restrained accent colour for active states.
+
+Avoid excessive gradients, glowing effects, colourful cards and decorative illustrations.
+
+### Surfaces
+
+Use:
+- Realistic physical button treatments.
+- Subtle material textures.
+- Fine separators.
+- Carefully controlled shadows.
+- Precise spacing.
+- Distinct active and inactive states.
+
+### Typography
+
+Use a clean, highly readable sans-serif family.
+
+Keep typography restrained and functional.
+
+### Animation
+
+Use:
+- Smooth horizontal page transitions.
+- Subtle button depression.
+- Physical-style feedback.
+- Responsive press states.
+- Controlled haptic feedback.
+- Gentle connection-state transitions.
+
+Avoid unnecessary bouncing and excessive animation.
+
+### Responsive layout
+
+Support:
+- Small Android phones.
+- Large Android phones.
+- Tablets.
+- Different screen densities.
+- Portrait and landscape orientations.
+
+Do not hardcode a single screen size.
+
+Every interface must adapt properly.
+
+---
+
+# 10. DESKTOP COMPANION APPLICATION
+
+The desktop companion is a required component of the CURSORH ecosystem.
+
+The user must be able to download and install it alongside the Android APK.
+
+Produce separate installation packages for Windows, Linux and macOS.
+
+### First launch
+
+When the desktop application launches:
+
+1. Initialise the platform input engine.
+2. Check required system permissions.
+3. Start the local connection service.
+4. Generate or load the device identity.
+5. Start local network discovery.
+6. Display a pairing QR code and pairing PIN.
+7. Wait for an authorised mobile device.
+
+### Desktop interface
+
+Keep the companion lightweight.
+
+The main interface should show:
+
+- CURSORH logo.
+- Computer name.
+- Operating system.
+- Service status.
+- Local IP information.
+- Pairing QR code.
+- Connected phone.
+- Connection type.
+- Disconnect button.
+- Permissions status.
+- Startup preference.
+- Security settings.
+
+The companion should be capable of running in the system tray or menu bar.
+
+Allow the user to minimise the window without terminating the service.
+
+### Desktop input engine
+
+Implement separate platform adapters.
+
+All incoming commands must be validated before execution.
+
+The engine should support:
+
+- Absolute or relative pointer operations where appropriate.
+- Mouse movement.
+- Mouse clicks.
+- Mouse button release.
+- Scrolling.
+- Keyboard events.
+- Modifier combinations.
+- Media controls.
+- Predefined shortcuts.
+
+Do not implement arbitrary shell execution.
+
+### Permission management
+
+Detect whether the operating system permits input injection.
+
+For macOS, provide clear Accessibility permission instructions.
+
+For Linux, provide the correct supported configuration for uinput or XTest.
+
+For Windows, explain relevant elevated-process limitations.
+
+Never silently bypass operating-system security restrictions.
+
+### Desktop service lifecycle
+
+Implement:
+- Start service.
+- Stop service.
+- Restart service.
+- Start on login, optionally.
+- Disconnect phone.
+- Revoke paired device.
+- Display logs.
+- Update companion.
+
+The service must not continue accepting commands after the user disables it.
+
+---
+
+# 11. NETWORK AND COMMUNICATION ARCHITECTURE
+
+Use Wi-Fi as the primary connection when the companion is installed.
+
+The phone and computer should communicate over the local network.
+
+Support:
+- Same Wi-Fi network.
+- Phone hotspot.
+- Manual IP connection.
+- Local discovery.
+- QR-based pairing.
+
+Do not require internet access.
+
+### Communication protocol
+
+Use a versioned, structured protocol.
+
+Define messages for:
+
+- Connection initiation.
+- Authentication.
+- Device information.
+- Mouse movement.
+- Mouse buttons.
+- Scrolling.
+- Keyboard key-down.
+- Keyboard key-up.
+- Modifier states.
+- Media commands.
+- Calibration.
+- Heartbeat.
+- Disconnect.
+- Error reporting.
+
+Use compact messages and avoid unnecessary network overhead.
+
+Mouse movement should be transmitted efficiently, with sensible event coalescing and rate limiting.
+
+### Security
+
+Implement:
+- Authenticated pairing.
+- Cryptographically secure random pairing challenges.
+- Device-specific credentials.
+- Encrypted network communication.
+- Session authentication.
+- Replay protection.
+- Message validation.
+- Connection expiry.
+- Device revocation.
+- Rate limiting.
+- Safe disconnect.
+
+Do not expose an unauthenticated input-control server to the local network.
+
+Never accept arbitrary commands simply because a device knows the computer's IP address.
+
+### Discovery
+
+Use mDNS/DNS-SD where supported.
+
+Allow manual IP and port entry if automatic discovery fails.
+
+Do not depend on internet-based discovery services.
+
+---
+
+# 12. BLUETOOTH CONNECTION MODE
+
+Implement Bluetooth as an additional connection method.
+
+Where supported, Android should register itself as a Bluetooth HID Device.
+
+The computer should recognise it as a standard Bluetooth keyboard and mouse.
+
+Implement:
+- HID descriptor registration.
+- Device pairing.
+- Connection state.
+- Mouse report transmission.
+- Keyboard report transmission.
+- Consumer Control reports.
+- Disconnect handling.
+- Reconnection where supported.
+
+Do not assume every Android manufacturer exposes the same Bluetooth HID functionality.
+
+Check API availability and runtime support.
+
+If the phone cannot act as a Bluetooth HID device, explain the limitation and offer Wi-Fi companion mode.
+
+Bluetooth HID must not be falsely presented as a connection through the desktop WebSocket server.
+
+Treat the two transport mechanisms as separate implementations behind a common input interface.
+
+---
+
+# 13. INTERNAL SOFTWARE ARCHITECTURE
+
+Organise the Android project into clean modules.
+
+Suggested structure:
+
+app/
+core/
+  common/
+  model/
+  protocol/
+  security/
+  storage/
+  bluetooth/
+  networking/
+  sensors/
+  design/
+feature/
+  home/
+  keyboard/
+  motionmouse/
+  precisioncursor/
+  media/
+  settings/
+data/
+  devices/
+  preferences/
+  connections/
+domain/
+  usecases/
+  repositories/
+
+Organise the desktop project separately:
+
+desktop/
+  src-tauri/
+  src/
+  crates/
+    protocol/
+    networking/
+    pairing/
+    input-core/
+    platform-windows/
+    platform-macos/
+    platform-linux/
+    security/
+    discovery/
+
+Use interfaces for transport and platform input engines.
+
+The application should not be tightly coupled to one connection method.
+
+Create a shared conceptual input-command model so the same user interaction can be routed through Bluetooth HID or Wi-Fi without duplicating gesture logic.
+
+---
+
+# 14. CONNECTION AND STATE MANAGEMENT
+
+Build a proper connection state machine.
+
+Possible states:
+
+- Disconnected.
+- Discovering.
+- Pairing.
+- Authenticating.
+- Connecting.
+- Connected.
+- Reconnecting.
+- Connection failed.
+- Permission required.
+- Unsupported.
+
+Do not use arbitrary Boolean flags scattered across the application.
+
+Provide meaningful error messages.
+
+When a connection is lost:
+- Release all pressed keyboard keys.
+- Release all held mouse buttons.
+- Stop sending movement events.
+- Clear temporary input state.
+- Display the disconnection reason where known.
+
+Prevent two simultaneous transports from executing the same input command accidentally.
+
+Allow a user to choose a preferred connection and explicitly switch between transports.
+
+---
+
+# 15. PERFORMANCE AND RESOURCE MANAGEMENT
+
+CURSORH must feel immediate and responsive.
+
+Optimise for:
+- Low input latency.
+- Smooth cursor movement.
+- Low CPU consumption.
+- Low battery consumption.
+- Stable background operation.
+- Efficient sensor processing.
+- Minimal network traffic.
+
+Use appropriate sensor sampling rates.
+
+Do not transmit every raw sensor reading.
+
+Convert sensor data into meaningful relative input events before transmission.
+
+Use event coalescing for mouse movement while preserving click ordering.
+
+The application must not keep unnecessary camera or sensor processes active.
+
+The camera should only operate when desk-surface optical tracking is explicitly enabled.
+
+---
+
+# 16. ACCESSIBILITY AND USER EXPERIENCE
+
+Provide:
+- Large touch targets.
+- Adjustable button dimensions.
+- Clear active states.
+- Screen-reader labels.
+- Appropriate colour contrast.
+- Reduced animation option.
+- Haptic feedback toggle.
+- Clear connection feedback.
+
+Make the interface usable without reading long instructions.
+
+The user should understand how to connect and start controlling a computer within a few interactions.
+
+---
+
+# 17. TESTING REQUIREMENTS
+
+Do not stop when the project compiles.
+
+Test the complete system.
+
+### Android testing
+
+Test:
+- Application launch.
+- Settings persistence.
+- Horizontal navigation.
+- Keyboard input.
+- Mouse gestures.
+- Motion calibration.
+- Sensor availability.
+- Bluetooth pairing.
+- Wi-Fi discovery.
+- Reconnection.
+- Background operation.
+- Screen rotation.
+- Process recreation.
+- Battery consumption.
+
+### Desktop testing
+
+Test on actual supported operating systems.
+
+Windows:
+- Pairing.
+- Cursor movement.
+- Clicking.
+- Scrolling.
+- Keyboard input.
+- Media commands.
+
+macOS:
+- Pairing.
+- Accessibility permission.
+- Cursor movement.
+- Keyboard input.
+- Media commands.
+
+Linux:
+- X11 input.
+- Supported Wayland integration.
+- uinput permissions.
+- Keyboard and mouse functionality.
+
+### End-to-end testing
+
+The essential acceptance test is:
+
+1. Install the desktop companion.
+2. Launch it.
+3. Open CURSORH on Android.
+4. Discover and pair the computer.
+5. Connect over Wi-Fi.
+6. Move the phone in Motion Mouse mode.
+7. Observe the actual computer cursor moving.
+8. Type using the CURSORH keyboard.
+9. Use Precision Cursor.
+10. Control music or video playback.
+11. Disconnect.
+12. Reconnect successfully.
+
+Repeat the relevant tests using direct Bluetooth HID where supported.
+
+---
+
+# 18. RELEASE AND DISTRIBUTION
+
+Produce:
+
+### Android
+- Signed production APK.
+- Release AAB for Google Play.
+- Versioned release builds.
+- Appropriate application permissions.
+- App icon.
+- Splash screen.
+- Privacy documentation.
+
+### Windows
+- Signed installer.
+- Desktop executable.
+- Uninstaller.
+- Automatic startup option.
+- Upgrade and uninstall support.
+
+### macOS
+- Signed application.
+- DMG installer.
+- Permission instructions.
+- Notarisation where required.
+
+### Linux
+- AppImage.
+- DEB package.
+- Installation and permission documentation.
+
+Create a release directory containing clearly named packages.
+
+Do not distribute development builds as production releases.
+
+---
+
+# 19. DOCUMENTATION
+
+Write proper documentation covering:
+
+- Project architecture.
+- Android setup.
+- Desktop setup.
+- Build instructions.
+- Connection protocol.
+- Pairing security.
+- Supported operating systems.
+- Known hardware limitations.
+- Permission requirements.
+- Troubleshooting.
+- Release and signing process.
+
+Provide a clear installation guide for ordinary users.
+
+The documentation must explain that the desktop companion is required for Wi-Fi control, whereas direct Bluetooth HID is a separate supported connection method.
+
+---
+
+# 20. FINISH LEVEL AND DEFINITION OF DONE
+
+CURSORH is complete only when the following conditions are met:
+
+1. The Android application builds successfully.
+2. The production APK installs successfully.
+3. The desktop companion builds for each claimed operating system.
+4. The desktop installation packages are usable.
+5. Real Wi-Fi communication works.
+6. Bluetooth HID works on verified compatible devices.
+7. Mouse input works on the actual computer.
+8. Keyboard input works on the actual computer.
+9. Motion mouse works within its verified capabilities.
+10. Precision cursor works.
+11. Media controls work where supported.
+12. Settings persist.
+13. Pairing is authenticated.
+14. Disconnection releases all held inputs.
+15. Reconnection is reliable.
+16. No fake or decorative functionality remains.
+17. No critical security vulnerabilities remain.
+18. No major unresolved build errors remain.
+19. All platform limitations are documented honestly.
+20. The final interface meets the specified premium hardware-inspired design direction.
+
+Do not mark untested operating systems as supported.
+
+Do not hide known failures.
+
+Do not replace unfinished functionality with dummy responses.
+
+---
+
+# 21. DEVELOPMENT EXECUTION INSTRUCTIONS
+
+Work systematically.
+
+PHASE 1: Inspect the repository and identify its current architecture.
+
+PHASE 2: Establish the Android and desktop project structures.
+
+PHASE 3: Implement the communication protocol and security model.
+
+PHASE 4: Build the Windows desktop companion and prove real Wi-Fi input transmission.
+
+PHASE 5: Implement Android pairing and connection management.
+
+PHASE 6: Implement keyboard, Motion Mouse and Precision Cursor.
+
+PHASE 7: Implement media controls and Bluetooth HID.
+
+PHASE 8: Build the hardware-inspired interface.
+
+PHASE 9: Add settings, persistence and diagnostics.
+
+PHASE 10: Implement macOS and Linux platform adapters.
+
+PHASE 11: Perform end-to-end testing and fix all critical issues.
+
+PHASE 12: Generate production packages and documentation.
+
+Do not attempt to implement every operating system superficially at once.
+
+First establish one complete working end-to-end path, preferably Android to Windows over Wi-Fi. Then expand to the other platforms.
+
+Maintain a development checklist and report actual test results.
+
+If a required feature is blocked by hardware or operating-system restrictions, explain the precise reason and implement the best legitimate alternative.
+
+Never silently substitute a fake implementation.
+
+## FINAL PRODUCT STANDARD
+
+CURSORH must feel like a real computer peripheral system, not a remote-control experiment.
+
+The Android interface should be beautiful, minimal, tactile and hardware-inspired.
+
+The desktop companion should be lightweight, dependable and unobtrusive.
+
+The connection should be fast, secure and reliable.
+
+Every feature must have a clear purpose.
+
+The final result must be a working product that can be installed, paired, used, disconnected and reconnected by ordinary users.
+
+**Build CURSORH as a complete software product, not a demonstration.**

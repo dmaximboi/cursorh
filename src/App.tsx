@@ -1,0 +1,459 @@
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  Home,
+  Keyboard,
+  Move3d,
+  MousePointer2,
+  SlidersHorizontal,
+  Settings,
+  Wifi,
+} from 'lucide-react';
+import type {SavedDevice, SurfaceId} from './shared/protocol';
+import {
+  DEFAULT_SETTINGS,
+  applyTheme,
+  loadSavedDevices,
+  loadSettings,
+  saveSavedDevices,
+  saveSettings,
+  type CursorhSettings,
+} from './lib/settings';
+import {detectCapabilities} from './lib/capabilities';
+import {triggerHaptic} from './lib/audioHaptics';
+import {useControllerTransport} from './hooks/useControllerTransport';
+import {useHostReceiver} from './hooks/useHostReceiver';
+import {HomeSurface} from './components/HomeSurface';
+import {KeyboardSurface} from './components/KeyboardSurface';
+import {MotionMouseSurface} from './components/MotionMouseSurface';
+import {PrecisionCursorSurface} from './components/PrecisionCursorSurface';
+import {ControlSurface} from './components/ControlSurface';
+import {ConnectionModal} from './components/ConnectionModal';
+import {SettingsView} from './components/SettingsView';
+import {DesktopReceiverView} from './components/DesktopReceiverView';
+
+const SURFACE_ORDER: SurfaceId[] = ['home', 'keyboard', 'mouse', 'cursor', 'control'];
+
+const SURFACE_META: Record<
+  SurfaceId,
+  {label: string; icon: React.ComponentType<{className?: string}>}
+> = {
+  home: {label: 'Home', icon: Home},
+  keyboard: {label: 'Keyboard', icon: Keyboard},
+  mouse: {label: 'Mouse', icon: Move3d},
+  cursor: {label: 'Cursor', icon: MousePointer2},
+  control: {label: 'Control', icon: SlidersHorizontal},
+};
+
+export default function App() {
+  const capabilities = useMemo(() => detectCapabilities(), []);
+
+  const [settings, setSettings] = useState<CursorhSettings>(() => loadSettings());
+  const [savedDevices, setSavedDevices] = useState<SavedDevice[]>(() => loadSavedDevices());
+  const [mode, setMode] = useState<'controller' | 'receiver'>('controller');
+  const [activeSurface, setActiveSurface] = useState<SurfaceId>(() => {
+    const initial = loadSettings();
+    return initial.restoreLastSurface ? initial.lastSurface : 'home';
+  });
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [touchpadActive, setTouchpadActive] = useState(false);
+
+  const swipeStartRef = useRef<{x: number; y: number} | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    applyTheme(settings.theme);
+    saveSettings(settings);
+    if (settings.theme === 'system' && window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onChange = () => applyTheme('system');
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+  }, [settings]);
+
+  const updateSettings = useCallback((patch: Partial<CursorhSettings>) => {
+    setSettings((prev) => ({...prev, ...patch}));
+  }, []);
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_SETTINGS);
+  }, []);
+
+  const handlePairedSaved = useCallback((device: SavedDevice) => {
+    setSavedDevices((prev) => {
+      const filtered = prev.filter(
+        (d) => !(d.hostName === device.hostName && d.endpointUrl === device.endpointUrl),
+      );
+      const next = [device, ...filtered].slice(0, 10);
+      saveSavedDevices(next);
+      return next;
+    });
+  }, []);
+
+  const handleForgetDevice = useCallback((id: string) => {
+    setSavedDevices((prev) => {
+      const next = prev.filter((d) => d.id !== id);
+      saveSavedDevices(next);
+      return next;
+    });
+  }, []);
+
+  const transport = useControllerTransport({
+    autoReconnect: settings.autoReconnect,
+    timeoutSec: settings.connectionTimeoutSec,
+    onPairedSaved: handlePairedSaved,
+  });
+
+  const receiver = useHostReceiver();
+
+  useEffect(() => {
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+      mainRef.current.scrollLeft = 0;
+    }
+    window.scrollTo(0, 0);
+  }, [activeSurface]);
+
+  const navigateSurface = useCallback(
+    (next: SurfaceId) => {
+      if (next === activeSurface) return;
+      triggerHaptic(settings.haptics, 5);
+      setActiveSurface(next);
+      updateSettings({lastSurface: next});
+    },
+    [activeSurface, settings.haptics, updateSettings],
+  );
+
+  const handleSwipeStart = (e: React.TouchEvent) => {
+    if (!settings.swipeEnabled || touchpadActive || activeSurface === 'cursor') {
+      swipeStartRef.current = null;
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('input, textarea, select, [role="application"]')) {
+      swipeStartRef.current = null;
+      return;
+    }
+    const t = e.touches[0];
+    if (t && e.touches.length === 1) {
+      swipeStartRef.current = {x: t.clientX, y: t.clientY};
+    }
+  };
+
+  const handleSwipeEnd = (e: React.TouchEvent) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start || !settings.swipeEnabled || touchpadActive) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 64 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
+    const idx = SURFACE_ORDER.indexOf(activeSurface);
+    if (dx < 0 && idx < SURFACE_ORDER.length - 1) {
+      navigateSurface(SURFACE_ORDER[idx + 1]);
+    } else if (dx > 0 && idx > 0) {
+      navigateSurface(SURFACE_ORDER[idx - 1]);
+    }
+  };
+
+  if (mode === 'receiver') {
+    return (
+      <DesktopReceiverView
+        receiver={receiver}
+        onBackToController={() => setMode('controller')}
+      />
+    );
+  }
+
+  const activeIndex = SURFACE_ORDER.indexOf(activeSurface);
+
+  return (
+    <div className="fixed inset-0 w-full flex flex-col hw-canvas overflow-hidden">
+      {/* Unified hardware bar: compact top bar on mobile non-Home, full single-line nav bar on tablet/desktop (>=768px) */}
+      <header
+        className={`${
+          activeSurface === 'home' ? 'hidden md:flex' : 'flex'
+        } h-10 sm:h-11 md:h-12 [@media(max-height:500px)]:h-10 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+      >
+        <button
+          type="button"
+          onClick={() => navigateSurface('home')}
+          className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[36px] flex items-center"
+        >
+          CURSORH
+        </button>
+
+        {/* Tablet/desktop primary surface switcher (single-line, always visible at top) */}
+        <nav
+          aria-label="Peripheral surfaces"
+          className="hidden md:flex items-center h-full gap-1 lg:gap-2"
+        >
+          {SURFACE_ORDER.map((id) => {
+            const {label, icon: Icon} = SURFACE_META[id];
+            const active = activeSurface === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => navigateSurface(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative h-full px-3 lg:px-4 inline-flex items-center gap-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-colors ${
+                  active
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                }`}
+              >
+                <Icon className="w-[15px] h-[15px] shrink-0" />
+                <span>{label}</span>
+                {active && (
+                  <span
+                    className="absolute bottom-0 left-3 right-3 h-0.5 bg-[#e0632a] rounded-full"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Mobile centered Connect trigger on non-Home surfaces */}
+        <button
+          type="button"
+          onClick={() => setConnectOpen(true)}
+          className="md:hidden min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
+        >
+          {transport.isConnected && transport.hostOnline ? (
+            <span className="inline-block w-2 h-2 rounded-full bg-[#e0632a]" aria-hidden="true" />
+          ) : (
+            <Wifi className="w-3.5 h-3.5" />
+          )}
+          <span className="truncate max-w-[140px]">
+            {transport.isConnected && transport.hostInfo
+              ? transport.hostInfo.hostname
+              : transport.state === 'reconnecting'
+                ? 'Reconnecting'
+                : 'Connect'}
+          </span>
+        </button>
+
+        {/* Right utility cluster */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setConnectOpen(true)}
+            className="hidden md:inline-flex min-h-[36px] px-2.5 rounded-lg items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap transition-colors"
+          >
+            {transport.isConnected && transport.hostOnline ? (
+              <span className="inline-block w-2 h-2 rounded-full bg-[#e0632a]" aria-hidden="true" />
+            ) : (
+              <Wifi className="w-3.5 h-3.5" />
+            )}
+            <span className="truncate max-w-[120px]">
+              {transport.isConnected && transport.hostInfo
+                ? transport.hostInfo.hostname
+                : transport.state === 'reconnecting'
+                  ? 'Reconnecting'
+                  : 'Connect'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open settings"
+            className="min-h-[38px] min-w-[38px] rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 shrink-0 transition-colors"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      {/* Horizontal swipeable pager stage */}
+      <main
+        ref={mainRef}
+        className="flex-1 min-h-0 relative overflow-hidden"
+        onTouchStart={handleSwipeStart}
+        onTouchEnd={handleSwipeEnd}
+      >
+        <div
+          className={`h-full min-h-0 flex ${
+            settings.transitionStyle === 'smooth'
+              ? 'transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]'
+              : ''
+          }`}
+          style={{
+            width: `${SURFACE_ORDER.length * 100}%`,
+            transform: `translateX(-${activeIndex * (100 / SURFACE_ORDER.length)}%)`,
+          }}
+        >
+          <div
+            aria-hidden={activeSurface !== 'home'}
+            inert={activeSurface !== 'home'}
+            className="h-full min-h-0 shrink-0 overflow-y-auto"
+            style={{width: `${100 / SURFACE_ORDER.length}%`}}
+          >
+            <HomeSurface
+              connectionState={transport.state}
+              hostInfo={transport.hostInfo}
+              hostOnline={transport.hostOnline}
+              latencyMs={transport.latencyMs}
+              recentDevice={savedDevices[0] ?? null}
+              onConnectClick={() => setConnectOpen(true)}
+              onDisconnectClick={transport.disconnect}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenReceiver={() => setMode('receiver')}
+              onNavigateKeyboard={() => navigateSurface('keyboard')}
+            />
+          </div>
+
+          <div
+            aria-hidden={activeSurface !== 'keyboard'}
+            inert={activeSurface !== 'keyboard'}
+            className="h-full min-h-0 shrink-0 overflow-hidden"
+            style={{width: `${100 / SURFACE_ORDER.length}%`}}
+          >
+            <KeyboardSurface
+              connected={transport.isConnected}
+              isActive={activeSurface === 'keyboard'}
+              settings={settings}
+              onUpdateSettings={updateSettings}
+              onSendInput={transport.sendInput}
+              onReleaseAll={transport.releaseAll}
+            />
+          </div>
+
+          <div
+            aria-hidden={activeSurface !== 'mouse'}
+            inert={activeSurface !== 'mouse'}
+            className="h-full min-h-0 shrink-0 overflow-hidden"
+            style={{width: `${100 / SURFACE_ORDER.length}%`}}
+          >
+            <MotionMouseSurface
+              connected={transport.isConnected}
+              settings={settings}
+              capabilities={capabilities}
+              onUpdateSettings={updateSettings}
+              onSendInput={transport.sendInput}
+              onQueueMove={transport.queueMouseMove}
+              onReleaseAll={transport.releaseAll}
+            />
+          </div>
+
+          <div
+            aria-hidden={activeSurface !== 'cursor'}
+            inert={activeSurface !== 'cursor'}
+            className="h-full min-h-0 shrink-0 overflow-hidden"
+            style={{width: `${100 / SURFACE_ORDER.length}%`}}
+          >
+            <PrecisionCursorSurface
+              connected={transport.isConnected}
+              settings={settings}
+              onSendInput={transport.sendInput}
+              onQueueMove={transport.queueMouseMove}
+              onTouchActiveChange={setTouchpadActive}
+            />
+          </div>
+
+          <div
+            aria-hidden={activeSurface !== 'control'}
+            inert={activeSurface !== 'control'}
+            className="h-full min-h-0 shrink-0 overflow-hidden"
+            style={{width: `${100 / SURFACE_ORDER.length}%`}}
+          >
+            <ControlSurface
+              connected={transport.isConnected}
+              settings={settings}
+              nowPlaying={transport.nowPlaying}
+              onSendInput={transport.sendInput}
+              onReleaseAll={transport.releaseAll}
+            />
+          </div>
+        </div>
+      </main>
+
+      {/* Bottom hardware surface switcher (mobile <768px only; tablet/desktop uses unified top nav bar) */}
+      <nav
+        aria-label="Peripheral surfaces"
+        className="md:hidden shrink-0 z-20 border-t border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md pb-safe"
+      >
+        <div className="max-w-2xl mx-auto grid grid-cols-5 h-12 sm:h-14 [@media(max-height:500px)]:h-10">
+          {SURFACE_ORDER.map((id) => {
+            const {label, icon: Icon} = SURFACE_META[id];
+            const active = activeSurface === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => navigateSurface(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative min-h-[40px] [@media(max-height:500px)]:min-h-[36px] flex flex-col [@media(max-height:500px)]:flex-row items-center justify-center gap-0.5 sm:gap-1 [@media(max-height:500px)]:gap-1.5 transition-colors whitespace-nowrap px-0.5 ${
+                  active
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                }`}
+              >
+                {active && (
+                  <span
+                    className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-[#e0632a] rounded-full"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px] shrink-0" />
+                <span className="text-[10px] sm:text-[11px] font-medium tracking-tight truncate">
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Connection / Pairing Modal */}
+      <ConnectionModal
+        open={connectOpen}
+        onClose={() => setConnectOpen(false)}
+        state={transport.state}
+        errorMessage={transport.errorMessage}
+        hostInfo={transport.hostInfo}
+        discoveredHosts={transport.discoveredHosts}
+        isDiscovering={transport.isDiscovering}
+        savedDevices={savedDevices}
+        capabilities={capabilities}
+        onDiscover={transport.discoverHosts}
+        onPair={transport.pairAndConnect}
+        onDisconnect={transport.disconnect}
+        onForgetDevice={handleForgetDevice}
+        onOpenReceiver={() => setMode('receiver')}
+      />
+
+      {/* Full Settings Overlay */}
+      {settingsOpen && (
+        <SettingsView
+          settings={settings}
+          onUpdateSettings={updateSettings}
+          onResetSettings={resetSettings}
+          onClose={() => setSettingsOpen(false)}
+          connectionState={transport.state}
+          hostInfo={transport.hostInfo}
+          latencyMs={transport.latencyMs}
+          packetsSent={transport.packetsSent}
+          lastDisconnectReason={transport.lastDisconnectReason}
+          savedDevices={savedDevices}
+          capabilities={capabilities}
+          onForgetDevice={handleForgetDevice}
+          onDisconnectAll={transport.unpairCurrent}
+          onOpenConnect={() => {
+            setSettingsOpen(false);
+            setConnectOpen(true);
+          }}
+          onOpenReceiver={() => {
+            setSettingsOpen(false);
+            setMode('receiver');
+          }}
+        />
+      )}
+    </div>
+  );
+}
