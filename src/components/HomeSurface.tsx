@@ -272,7 +272,7 @@ export function HomeSurface({
         <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
           Windows · Linux · macOS downloads
         </a>
-        <a href="https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Android.apk" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
+        <a href="https://cursorh.vercel.app/download/android" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
           Get Android APK
         </a>
 

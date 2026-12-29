@@ -1,9 +1,39 @@
 {
   "redirects": [
-    { "source": "/", "destination": "/landing/", "permanent": true }
+    {
+      "source": "/",
+      "destination": "/landing/",
+      "permanent": true
+    },
+    {
+      "source": "/download/android",
+      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Android.apk",
+      "permanent": false
+    },
+    {
+      "source": "/download/windows",
+      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Windows.exe",
+      "permanent": false
+    },
+    {
+      "source": "/download/linux",
+      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Linux",
+      "permanent": false
+    },
+    {
+      "source": "/download/macos",
+      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-macOS",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/app", "destination": "/index.html" },
-    { "source": "/app/(.*)", "destination": "/$1" }
+    {
+      "source": "/app",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/app/(.*)",
+      "destination": "/$1"
+    }
   ]
 }
