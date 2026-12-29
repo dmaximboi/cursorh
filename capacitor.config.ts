@@ -3,9 +3,8 @@ const config = {
   appName: 'CURSORH',
   webDir: 'dist',
   android: {
-    allowMixedContent: false,
+    allowMixedContent: true,
     webContentsDebuggingEnabled: false,
   },
 };
-
 export default config;

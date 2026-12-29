@@ -24,13 +24,13 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
-      - name: Configure local engine permissions
+      - name: Configure camera and local-engine access
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\\n    <application android:usesCleartextTraffic="true"', 1)
+          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\n    <application android:usesCleartextTraffic="true"', 1)
           p.write_text(s)
           PY
       - name: Sync Capacitor
