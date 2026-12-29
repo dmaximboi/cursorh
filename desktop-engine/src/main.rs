@@ -1,4 +1,4 @@
-use axum::{extract::{ws::{Message,WebSocket,WebSocketUpgrade},State},http::{StatusCode,HeaderMap},response::IntoResponse,routing::{delete,get,post},Json,Router};
+use axum::{extract::{ws::{Message,WebSocket,WebSocketUpgrade},State},http::{StatusCode,HeaderMap,Method,header,HeaderValue},response::IntoResponse,routing::{delete,get,post},Json,Router};
 use enigo::{Axis,Button,Coordinate,Direction,Enigo,Key,Keyboard,Mouse,Settings};
 use qrcode::{render::unicode,QrCode};
 use rand::{Rng,RngCore};
@@ -256,7 +256,16 @@ fn apply_input(e: &mut Enigo, p: &Value) -> Result<(), String> {
 }
 #[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
  let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});
- let app=Router::new().route("/api/pair/create",post(create_pair)).route("/api/pair/verify",post(verify_pair)).route("/api/discover",get(discover)).route("/api/pair/revoke",delete(revoke_pair)).route("/ws",get(ws_route)).with_state(st.clone()).layer(CorsLayer::permissive());
+ let app=Router::new().route("/api/pair/create",post(create_pair)).route("/api/pair/verify",post(verify_pair)).route("/api/discover",get(discover)).route("/api/pair/revoke",delete(revoke_pair)).route("/ws",get(ws_route)).with_state(st.clone()).layer(
+  CorsLayer::new()
+   .allow_origin([
+    HeaderValue::from_static("https://localhost"),
+    HeaderValue::from_static("capacitor://localhost"),
+    HeaderValue::from_static("http://localhost:5173"),
+   ])
+   .allow_methods([Method::GET,Method::POST,Method::DELETE,Method::OPTIONS])
+   .allow_headers([header::CONTENT_TYPE,header::AUTHORIZATION])
+ );
  let addr=SocketAddr::from(([0,0,0,0],PORT));println!("CURSORH Native Desktop Engine · {} · {}",st.host_info["platform"],st.host_info["arch"]);
  println!("Native mouse and keyboard input is initialised. Allow private-network access if prompted.");
  let listener=tokio::net::TcpListener::bind(addr).await.expect("Port 47832 is unavailable");let _=create_pair(State(st)).await;
