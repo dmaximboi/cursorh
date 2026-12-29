@@ -182,7 +182,7 @@ export default function App() {
           onClick={() => navigateSurface('home')}
           className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[36px] flex items-center"
         >
-          CURSORH
+          <img src="/cursorh-logo.svg" alt="CURSORH" className="h-7 w-8 object-contain" />
         </button>
 
         {/* Tablet/desktop primary surface switcher (single-line, always visible at top) */}
@@ -209,7 +209,7 @@ export default function App() {
                 <span>{label}</span>
                 {active && (
                   <span
-                    className="absolute bottom-0 left-3 right-3 h-0.5 bg-[#e0632a] rounded-full"
+                    className="absolute bottom-0 left-3 right-3 h-0.5 bg-[#2878f0] rounded-full"
                     aria-hidden="true"
                   />
                 )}
@@ -225,7 +225,7 @@ export default function App() {
           className="md:hidden min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
         >
           {transport.isConnected && transport.hostOnline ? (
-            <span className="inline-block w-2 h-2 rounded-full bg-[#e0632a]" aria-hidden="true" />
+            <span className="inline-block w-2 h-2 rounded-full bg-[#2878f0]" aria-hidden="true" />
           ) : (
             <Wifi className="w-3.5 h-3.5" />
           )}
@@ -246,7 +246,7 @@ export default function App() {
             className="hidden md:inline-flex min-h-[36px] px-2.5 rounded-lg items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap transition-colors"
           >
             {transport.isConnected && transport.hostOnline ? (
-              <span className="inline-block w-2 h-2 rounded-full bg-[#e0632a]" aria-hidden="true" />
+              <span className="inline-block w-2 h-2 rounded-full bg-[#2878f0]" aria-hidden="true" />
             ) : (
               <Wifi className="w-3.5 h-3.5" />
             )}
@@ -396,7 +396,7 @@ export default function App() {
               >
                 {active && (
                   <span
-                    className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-[#e0632a] rounded-full"
+                    className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-0.5 bg-[#2878f0] rounded-full"
                     aria-hidden="true"
                   />
                 )}
