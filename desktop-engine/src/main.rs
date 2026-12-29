@@ -118,33 +118,142 @@ fn apply_media(e:&mut Enigo,command:&str)->Result<(),String>{
  };
  e.key(key,Direction::Click).map_err(|x|x.to_string())
 }
-fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str().unwrap_or(""){
- "mouse_move"=>{e.move_mouse(p["dx"].as_f64().unwrap_or(0.0).round() as i32,p["dy"].as_f64().unwrap_or(0.0).round() as i32,Coordinate::Rel).map_err(|x|x.to_string())?;}
- "mouse_button"=>{let b=match p["button"].as_str().unwrap_or("left"){"right"=>Button::Right,"middle"=>Button::Middle,_=>Button::Left};let d=match p["action"].as_str().unwrap_or("click"){"down"=>Direction::Press,"up"=>Direction::Release,_=>Direction::Click};e.button(b,d).map_err(|x|x.to_string())?;}
- "mouse_scroll"=>{let sx=p["sx"].as_f64().unwrap_or(0.0).round() as i32;let sy=p["sy"].as_f64().unwrap_or(0.0).round() as i32;if sy!=0{e.scroll(sy/20,Axis::Vertical).map_err(|x|x.to_string())?;}if sx!=0{e.scroll(sx/20,Axis::Horizontal).map_err(|x|x.to_string())?;}}
- "key_event"=>{if let Some(k)=map_key(p["key"].as_str().unwrap_or(""),p["code"].as_str().unwrap_or("")){let d=if p["action"]=="down"{Direction::Press}else{Direction::Release};e.key(k,d).map_err(|x|x.to_string())?;}}
- "text_input"=>{let t=p["text"].as_str().unwrap_or("");if t.len()<=128{e.text(t).map_err(|x|x.to_string())?;}}
- "shortcut"=>{let id=p["id"].as_str().unwrap_or("");let key=match id{
-  "copy"=>Some(Key::Unicode('c')),"paste"=>Some(Key::Unicode('v')),"cut"=>Some(Key::Unicode('x')),"undo"=>Some(Key::Unicode('z')),
-  "select_all"=>Some(Key::Unicode('a')),"save"=>Some(Key::Unicode('s')),"find"=>Some(Key::Unicode('f')),"new_tab"=>Some(Key::Unicode('t')),"refresh"=>Some(Key::Unicode('r')),
-  "slide_prev"=>Some(Key::LeftArrow),"slide_next"=>Some(Key::RightArrow),"present_start"=>Some(Key::F5),"present_end"=>Some(Key::Escape),"black_screen"=>Some(Key::Unicode('b')),_=>None};
-  if let Some(k)=key{let use_modifier=matches!(id,"copy"|"paste"|"cut"|"undo"|"select_all"|"save"|"find"|"new_tab"|"refresh");if use_modifier{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(k,Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}else{e.key(k,Direction::Click).map_err(|x|x.to_string())?;}}}
- "release_all"=>{release_all(e);}
- "gamepad"=>apply_gamepad(e,p)?,
- "media"=>apply_media(e,p["command"].as_str().unwrap_or(""))?,
- "presentation"=>{let command=p["command"].as_str().unwrap_or("");match command{
-  "start"=>{e.key(Key::F5,Direction::Click).map_err(|x|x.to_string())?;},
-  "end"=>{e.key(Key::Escape,Direction::Click).map_err(|x|x.to_string())?;},
-  "prev"=>{e.key(Key::LeftArrow,Direction::Click).map_err(|x|x.to_string())?;},
-  "next"=>{e.key(Key::RightArrow,Direction::Click).map_err(|x|x.to_string())?;},
-  "black_screen"=>{e.key(Key::Unicode('b'),Direction::Click).map_err(|x|x.to_string())?;},
-  "white_screen"=>{e.key(Key::Unicode('w'),Direction::Click).map_err(|x|x.to_string())?;},
-  "laser_on"|"laser_off"=>{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(Key::Unicode('l'),Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;},
-  "laser_move"=>{let (w,h)=e.main_display().map_err(|x|x.to_string())?;let x=(p["x"].as_f64().unwrap_or(0.5)*w as f64).round() as i32;let y=(p["y"].as_f64().unwrap_or(0.5)*h as f64).round() as i32;e.move_mouse(x,y,Coordinate::Abs).map_err(|x|x.to_string())?;},
-  _=>{}
- }},
- "power"|"display"|"system"=>return Err("This operating-system action is not implemented by the current desktop engine build.".into()),_=>{}
- }Ok(())}
+fn apply_input(e: &mut Enigo, p: &Value) -> Result<(), String> {
+    match p["type"].as_str().unwrap_or("") {
+        "mouse_move" => {
+            let x = p["dx"].as_f64().unwrap_or(0.0).round() as i32;
+            let y = p["dy"].as_f64().unwrap_or(0.0).round() as i32;
+            e.move_mouse(x, y, Coordinate::Rel).map_err(|x| x.to_string())?;
+        }
+        "mouse_button" => {
+            let button = match p["button"].as_str().unwrap_or("left") {
+                "right" => Button::Right,
+                "middle" => Button::Middle,
+                _ => Button::Left,
+            };
+            let direction = match p["action"].as_str().unwrap_or("click") {
+                "down" => Direction::Press,
+                "up" => Direction::Release,
+                _ => Direction::Click,
+            };
+            e.button(button, direction).map_err(|x| x.to_string())?;
+        }
+        "mouse_scroll" => {
+            let sx = p["sx"].as_f64().unwrap_or(0.0).round() as i32;
+            let sy = p["sy"].as_f64().unwrap_or(0.0).round() as i32;
+            if sy != 0 {
+                e.scroll(sy / 20, Axis::Vertical).map_err(|x| x.to_string())?;
+            }
+            if sx != 0 {
+                e.scroll(sx / 20, Axis::Horizontal).map_err(|x| x.to_string())?;
+            }
+        }
+        "key_event" => {
+            if let Some(key) = map_key(
+                p["key"].as_str().unwrap_or(""),
+                p["code"].as_str().unwrap_or(""),
+            ) {
+                let direction = if p["action"] == "down" {
+                    Direction::Press
+                } else {
+                    Direction::Release
+                };
+                e.key(key, direction).map_err(|x| x.to_string())?;
+            }
+        }
+        "text_input" => {
+            let text = p["text"].as_str().unwrap_or("");
+            if text.len() <= 128 {
+                e.text(text).map_err(|x| x.to_string())?;
+            }
+        }
+        "shortcut" => {
+            let id = p["id"].as_str().unwrap_or("");
+            let key = match id {
+                "copy" => Some(Key::Unicode('c')),
+                "paste" => Some(Key::Unicode('v')),
+                "cut" => Some(Key::Unicode('x')),
+                "undo" => Some(Key::Unicode('z')),
+                "select_all" => Some(Key::Unicode('a')),
+                "save" => Some(Key::Unicode('s')),
+                "find" => Some(Key::Unicode('f')),
+                "new_tab" => Some(Key::Unicode('t')),
+                "refresh" => Some(Key::Unicode('r')),
+                "slide_prev" => Some(Key::LeftArrow),
+                "slide_next" => Some(Key::RightArrow),
+                "present_start" => Some(Key::F5),
+                "present_end" => Some(Key::Escape),
+                "black_screen" => Some(Key::Unicode('b')),
+                _ => None,
+            };
+            if let Some(key) = key {
+                let needs_modifier = matches!(
+                    id,
+                    "copy" | "paste" | "cut" | "undo" | "select_all" | "save" | "find" | "new_tab" | "refresh"
+                );
+                if needs_modifier {
+                    let modifier = if cfg!(target_os = "macos") {
+                        Key::Meta
+                    } else {
+                        Key::Control
+                    };
+                    e.key(modifier, Direction::Press).map_err(|x| x.to_string())?;
+                    e.key(key, Direction::Click).map_err(|x| x.to_string())?;
+                    e.key(modifier, Direction::Release).map_err(|x| x.to_string())?;
+                } else {
+                    e.key(key, Direction::Click).map_err(|x| x.to_string())?;
+                }
+            }
+        }
+        "release_all" => release_all(e),
+        "gamepad" => apply_gamepad(e, p)?,
+        "media" => apply_media(e, p["command"].as_str().unwrap_or(""))?,
+        "presentation" => {
+            match p["command"].as_str().unwrap_or("") {
+                "start" => {
+                    e.key(Key::F5, Direction::Click).map_err(|x| x.to_string())?;
+                }
+                "end" => {
+                    e.key(Key::Escape, Direction::Click).map_err(|x| x.to_string())?;
+                }
+                "prev" => {
+                    e.key(Key::LeftArrow, Direction::Click).map_err(|x| x.to_string())?;
+                }
+                "next" => {
+                    e.key(Key::RightArrow, Direction::Click).map_err(|x| x.to_string())?;
+                }
+                "black_screen" => {
+                    e.key(Key::Unicode('b'), Direction::Click).map_err(|x| x.to_string())?;
+                }
+                "white_screen" => {
+                    e.key(Key::Unicode('w'), Direction::Click).map_err(|x| x.to_string())?;
+                }
+                "laser_on" | "laser_off" => {
+                    let modifier = if cfg!(target_os = "macos") {
+                        Key::Meta
+                    } else {
+                        Key::Control
+                    };
+                    e.key(modifier, Direction::Press).map_err(|x| x.to_string())?;
+                    e.key(Key::Unicode('l'), Direction::Click).map_err(|x| x.to_string())?;
+                    e.key(modifier, Direction::Release).map_err(|x| x.to_string())?;
+                }
+                "laser_move" => {
+                    let (width, height) = e.main_display().map_err(|x| x.to_string())?;
+                    let x = (p["x"].as_f64().unwrap_or(0.5) * width as f64).round() as i32;
+                    let y = (p["y"].as_f64().unwrap_or(0.5) * height as f64).round() as i32;
+                    e.move_mouse(x, y, Coordinate::Abs).map_err(|x| x.to_string())?;
+                }
+                _ => {}
+            }
+        }
+        "power" | "display" | "system" => {
+            return Err("This operating-system action is not implemented by the current desktop engine build.".into());
+        }
+        _ => {}
+    }
+    Ok(())
+}
 #[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
  let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});
  let app=Router::new().route("/api/pair/create",post(create_pair)).route("/api/pair/verify",post(verify_pair)).route("/api/discover",get(discover)).route("/api/pair/revoke",delete(revoke_pair)).route("/ws",get(ws_route)).with_state(st.clone()).layer(CorsLayer::permissive());
