@@ -8,7 +8,6 @@ on:
       - "src/**"
       - "public/**"
       - "index.html"
-      - "package.json"
       - "capacitor.config.ts"
       - "vite.config.ts"
       - ".github/workflows/android-apk.yml"
@@ -29,8 +28,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Install dependencies
+      - name: Install repository dependencies
         run: npm install
+      - name: Install Capacitor tooling
+        run: npm install --no-save @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7
       - name: Build web controller
         run: npm run build
       - name: Generate Android project
