@@ -6,8 +6,8 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-signal: #e0632a;
-  --color-signal-hover: #c8541f;
+  --color-signal: #2878f0;
+  --color-signal-hover: #1f63ca;
   --color-signal-soft: rgba(224, 99, 42, 0.14);
 
   --color-graphite-950: #0d0e10;
@@ -103,7 +103,7 @@
 }
 
 .hw-cap-accent {
-  background-color: #e0632a;
+  background-color: #2878f0;
   color: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.16);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 2px 4px rgba(0, 0, 0, 0.25);
@@ -111,7 +111,7 @@
 }
 
 .hw-cap-accent:hover {
-  background-color: #c8541f;
+  background-color: #1f63ca;
 }
 
 .hw-cap-accent:active {
@@ -162,7 +162,7 @@ input[type="range"].hw-slider::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 4px;
-  background: #e0632a;
+  background: #2878f0;
   border: 2px solid var(--surface-cap);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   cursor: pointer;
@@ -172,7 +172,7 @@ input[type="range"].hw-slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 4px;
-  background: #e0632a;
+  background: #2878f0;
   border: 2px solid var(--surface-cap);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   cursor: pointer;
