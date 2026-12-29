@@ -146,6 +146,19 @@ export function GameControllerSurface({
   }, []);
 
   useEffect(() => {
+    if (!isActive || !connected) {
+      onReleaseAll();
+      setPressed(new Set());
+      setLtVal(0);
+      setRtVal(0);
+    }
+  }, [connected, isActive, onReleaseAll]);
+
+  useEffect(() => () => {
+    onReleaseAll();
+  }, [onReleaseAll]);
+
+  useEffect(() => {
     const ori = screen.orientation as unknown as {
       lock?: (mode: string) => Promise<void>;
       unlock?: () => void;
@@ -194,6 +207,9 @@ export function GameControllerSurface({
 
   const emitBtn = useCallback(
     (control: GamepadControlId, action: 'down' | 'up', pitch = 1) => {
+      if (!connected) return;
+      const sent = onSendInput({type: 'gamepad', control, action});
+      if (!sent) return;
       if (action === 'down') feedback(pitch);
       setPressed((prev) => {
         const next = new Set(prev);
@@ -201,16 +217,16 @@ export function GameControllerSurface({
         else next.delete(control);
         return next;
       });
-      onSendInput({type: 'gamepad', control, action});
     },
-    [feedback, onSendInput],
+    [connected, feedback, onSendInput],
   );
 
   const emitAxis = useCallback(
     (control: 'left_stick' | 'right_stick', x: number, y: number) => {
+      if (!connected) return;
       onSendInput({type: 'gamepad', control, action: 'axis', x, y});
     },
-    [onSendInput],
+    [connected, onSendInput],
   );
 
   const btnBind = (control: GamepadControlId, pitch = 1) => ({
@@ -264,17 +280,19 @@ export function GameControllerSurface({
                 type="button"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  if (!connected) return;
+                  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                   setLtVal(1);
                   feedback(0.85);
                   onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: 1});
                 }}
                 onPointerUp={() => {
                   setLtVal(0);
-                  onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: 0});
+                  if (connected) onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: 0});
                 }}
                 onPointerCancel={() => {
                   setLtVal(0);
-                  onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: 0});
+                  if (connected) onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: 0});
                 }}
                 style={{touchAction: 'none'}}
                 className={`${
@@ -336,17 +354,19 @@ export function GameControllerSurface({
                 type="button"
                 onPointerDown={(e) => {
                   e.preventDefault();
+                  if (!connected) return;
+                  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                   setRtVal(1);
                   feedback(0.85);
                   onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: 1});
                 }}
                 onPointerUp={() => {
                   setRtVal(0);
-                  onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: 0});
+                  if (connected) onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: 0});
                 }}
                 onPointerCancel={() => {
                   setRtVal(0);
-                  onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: 0});
+                  if (connected) onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: 0});
                 }}
                 style={{touchAction: 'none'}}
                 className={`${
@@ -537,7 +557,7 @@ export function GameControllerSurface({
                   onChange={(e) => {
                     const v = Number(e.target.value) / 100;
                     setLtVal(v);
-                    onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: Number(v.toFixed(2))});
+                    if (connected) onSendInput({type: 'gamepad', control: 'lt', action: 'axis', value: Number(v.toFixed(2))});
                   }}
                   className="hw-slider flex-1"
                 />
@@ -552,7 +572,7 @@ export function GameControllerSurface({
                   onChange={(e) => {
                     const v = Number(e.target.value) / 100;
                     setRtVal(v);
-                    onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: Number(v.toFixed(2))});
+                    if (connected) onSendInput({type: 'gamepad', control: 'rt', action: 'axis', value: Number(v.toFixed(2))});
                   }}
                   className="hw-slider flex-1"
                 />
