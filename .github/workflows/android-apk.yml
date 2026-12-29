@@ -26,7 +26,7 @@ jobs:
       - name: Build mobile web application
         run: npm run build
       - name: Generate Android project
-        run: npx cap add android
+        run: rm -rf android && npx cap add android
       - name: Configure camera and local-engine access
         run: |
           python3 - <<'PY'
