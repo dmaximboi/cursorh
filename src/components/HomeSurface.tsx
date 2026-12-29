@@ -278,6 +278,14 @@ export function HomeSurface({
           Open PC Receiver on this screen
         </button>
       </div>
+      <div className="w-full flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-2 text-[11px] text-[var(--text-muted)]">
+        <a href="https://github.com/dmaximboi/cursorh/releases/latest" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
+          Get desktop engine
+        </a>
+        <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
+          Windows · Linux · macOS downloads
+        </a>
+      </div>
     </div>
   );
 }
