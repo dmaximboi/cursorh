@@ -1,4 +1,4 @@
-import {Laptop, Settings, ArrowRight} from 'lucide-react';
+import {Settings, ArrowRight} from 'lucide-react';
 import type {ConnectionState, HostInfo, SavedDevice} from '../shared/protocol';
 
 interface HomeSurfaceProps {
@@ -10,7 +10,6 @@ interface HomeSurfaceProps {
   onConnectClick: () => void;
   onDisconnectClick: () => void;
   onOpenSettings: () => void;
-  onOpenReceiver: () => void;
   onNavigateKeyboard: () => void;
 }
 
@@ -36,7 +35,6 @@ export function HomeSurface({
   onConnectClick,
   onDisconnectClick,
   onOpenSettings,
-  onOpenReceiver,
   onNavigateKeyboard,
 }: HomeSurfaceProps) {
   const isConnected = connectionState === 'connected';
@@ -267,17 +265,6 @@ export function HomeSurface({
         )}
       </div>
 
-      {/* Bottom quiet receiver link */}
-      <div className="w-full flex items-center justify-center">
-        <button
-          type="button"
-          onClick={onOpenReceiver}
-          className="min-h-[44px] px-4 rounded-lg text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-        >
-          <Laptop className="w-4 h-4" />
-          Open PC Receiver on this screen
-        </button>
-      </div>
       <div className="w-full flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-2 text-[11px] text-[var(--text-muted)]">
         <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
           Desktop engine downloads

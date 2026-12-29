@@ -21,11 +21,6 @@ import type {CursorhSettings, KeyboardLayoutId, ThemeMode} from '../lib/settings
 import type {RuntimeCapabilities} from '../lib/capabilities';
 import {CompactSelect} from './CompactSelect';
 
-const TRANSPORT_OPTIONS: Array<{value: 'wifi_ws' | 'bluetooth_hid'; label: string}> = [
-  {value: 'wifi_ws', label: 'Wi-Fi WebSocket'},
-  {value: 'bluetooth_hid', label: 'Bluetooth HID'},
-];
-
 const BUTTON_SIZE_OPTIONS: Array<{value: CursorhSettings['buttonSize']; label: string}> = [
   {value: 'compact', label: 'Compact'},
   {value: 'standard', label: 'Standard'},
@@ -62,7 +57,6 @@ interface SettingsViewProps {
   onForgetDevice: (id: string) => void;
   onDisconnectAll: () => void;
   onOpenConnect: () => void;
-  onOpenReceiver: () => void;
 }
 
 const SECTIONS: Array<{id: SettingsSection; label: string; icon: React.ComponentType<{className?: string}>}> = [
@@ -126,7 +120,6 @@ export function SettingsView({
   onForgetDevice,
   onDisconnectAll,
   onOpenConnect,
-  onOpenReceiver,
 }: SettingsViewProps) {
   const [section, setSection] = useState<SettingsSection>('connection');
 
@@ -194,23 +187,8 @@ export function SettingsView({
             <div className="space-y-3">
               <div className="hw-panel rounded-xl p-3.5 sm:p-4">
                 <h2 className="text-[11px] font-medium text-[var(--text-secondary)] mb-2">
-                  Transport &amp; Reconnect
+                  Pairing &amp; Reconnect
                 </h2>
-                <div className="flex items-center justify-between gap-3 py-2.5 border-b border-[var(--border-hairline)]">
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-medium">Preferred connection</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">
-                      Bluetooth HID requires native Android API 28+
-                    </div>
-                  </div>
-                  <CompactSelect
-                    value={settings.preferredTransport}
-                    options={TRANSPORT_OPTIONS}
-                    onChange={(preferredTransport) => onUpdateSettings({preferredTransport})}
-                    ariaLabel="Preferred connection"
-                    size="sm"
-                  />
-                </div>
                 <ToggleRow
                   label="Automatic reconnect"
                   description="Retry authenticated session when network drops temporarily"
@@ -677,16 +655,14 @@ export function SettingsView({
                     {hostInfo ? hostInfo.hostname : 'Not currently connected'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenReceiver();
-                  }}
-                  className="hw-cap min-h-[40px] px-3.5 rounded-lg text-xs font-medium whitespace-nowrap"
+                <a
+                  href="https://cursorh.vercel.app/#downloads"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hw-cap min-h-[40px] px-3.5 rounded-lg text-xs font-medium whitespace-nowrap inline-flex items-center"
                 >
-                  Open PC Receiver
-                </button>
+                  Get desktop engine
+                </a>
               </div>
 
               {hostInfo ? (
@@ -718,9 +694,9 @@ export function SettingsView({
                 <div className="font-medium text-[var(--text-secondary)]">
                   Native OS input requirements
                 </div>
-                <p>Windows: native <span className="font-mono">SendInput</span> (elevated-window limits apply).</p>
-                <p>macOS: Core Graphics <span className="font-mono">CGEvent</span> with Accessibility permission.</p>
-                <p>Linux: <span className="font-mono">uinput</span> or X11 <span className="font-mono">XTest</span>; Wayland restricts global injection by design.</p>
+                <p>Windows: native desktop input through the operating-system input API.</p>
+                <p>macOS: grant Accessibility permission when requested.</p>
+                <p>Linux: current engine build targets X11; Wayland support is not guaranteed.</p>
               </div>
             </div>
           )}
@@ -772,7 +748,6 @@ export function SettingsView({
                     ['Camera', capabilities.camera],
                     ['BarcodeDetector', capabilities.barcodeDetector],
                     ['Vibration', capabilities.vibration],
-                    ['Web Bluetooth', capabilities.webBluetooth],
                     ['Secure Context', capabilities.secureContext],
                   ].map(([name, ok]) => (
                     <div
@@ -789,11 +764,10 @@ export function SettingsView({
               </div>
 
               <p className="text-[var(--text-muted)] leading-relaxed pt-2 border-t border-[var(--border-hairline)]">
-                Direct Bluetooth HID peripheral mode and OS-level signed desktop installers
-                (Windows MSI/EXE, macOS DMG, Linux AppImage/DEB) require native Android/Rust toolchains
-                outside a web browser runtime. This application implements the complete real-time
-                authenticated WebSocket protocol, mobile controller surfaces, and live PC receiver
-                with zero simulated inputs or placeholder data.
+                CURSORH Mobile pairs with the native desktop engine by scanning its one-time QR code.
+                The desktop engine currently supports real mouse and keyboard input on Windows, macOS
+                and Linux. Both devices must be reachable on the same local network; the app chooses
+                the address automatically. Native virtual gamepad and media-key support are still in development.
               </p>
             </div>
           )}

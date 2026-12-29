@@ -8,7 +8,7 @@ interface ConnectionModalProps {
  discoveredHosts:ActiveHostSessionSummary[];isDiscovering:boolean;savedDevices:SavedDevice[];capabilities:RuntimeCapabilities;
  onDiscover:(endpointBase?:string)=>void;
  onPair:(params:{pin:string;endpointBase?:string;sessionId?:string;deviceName?:string})=>Promise<boolean>;
- onDisconnect:()=>void;onForgetDevice:(id:string)=>void;onOpenReceiver?:()=>void;
+ onDisconnect:()=>void;onForgetDevice:(id:string)=>void;
 }
 
 export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedDevices,capabilities,onPair,onDisconnect,onForgetDevice}:ConnectionModalProps){

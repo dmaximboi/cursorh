@@ -21,7 +21,6 @@ import {
 import {detectCapabilities} from './lib/capabilities';
 import {triggerHaptic} from './lib/audioHaptics';
 import {useControllerTransport} from './hooks/useControllerTransport';
-import {useHostReceiver} from './hooks/useHostReceiver';
 import {HomeSurface} from './components/HomeSurface';
 import {KeyboardSurface} from './components/KeyboardSurface';
 import {MotionMouseSurface} from './components/MotionMouseSurface';
@@ -29,7 +28,6 @@ import {PrecisionCursorSurface} from './components/PrecisionCursorSurface';
 import {ControlSurface} from './components/ControlSurface';
 import {ConnectionModal} from './components/ConnectionModal';
 import {SettingsView} from './components/SettingsView';
-import {DesktopReceiverView} from './components/DesktopReceiverView';
 
 const SURFACE_ORDER: SurfaceId[] = ['home', 'keyboard', 'mouse', 'cursor', 'control'];
 
@@ -49,7 +47,6 @@ export default function App() {
 
   const [settings, setSettings] = useState<CursorhSettings>(() => loadSettings());
   const [savedDevices, setSavedDevices] = useState<SavedDevice[]>(() => loadSavedDevices());
-  const [mode, setMode] = useState<'controller' | 'receiver'>('controller');
   const [activeSurface, setActiveSurface] = useState<SurfaceId>(() => {
     const initial = loadSettings();
     return initial.restoreLastSurface ? initial.lastSurface : 'home';
@@ -105,7 +102,6 @@ export default function App() {
     onPairedSaved: handlePairedSaved,
   });
 
-  const receiver = useHostReceiver();
 
   useEffect(() => {
     if (mainRef.current) {
@@ -157,15 +153,6 @@ export default function App() {
       navigateSurface(SURFACE_ORDER[idx - 1]);
     }
   };
-
-  if (mode === 'receiver') {
-    return (
-      <DesktopReceiverView
-        receiver={receiver}
-        onBackToController={() => setMode('controller')}
-      />
-    );
-  }
 
   const activeIndex = SURFACE_ORDER.indexOf(activeSurface);
 
@@ -303,7 +290,6 @@ export default function App() {
               onConnectClick={() => setConnectOpen(true)}
               onDisconnectClick={transport.disconnect}
               onOpenSettings={() => setSettingsOpen(true)}
-              onOpenReceiver={() => setMode('receiver')}
               onNavigateKeyboard={() => navigateSurface('keyboard')}
             />
           </div>
@@ -425,7 +411,6 @@ export default function App() {
         onPair={transport.pairAndConnect}
         onDisconnect={transport.disconnect}
         onForgetDevice={handleForgetDevice}
-        onOpenReceiver={() => setMode('receiver')}
       />
 
       {/* Full Settings Overlay */}
@@ -447,10 +432,6 @@ export default function App() {
           onOpenConnect={() => {
             setSettingsOpen(false);
             setConnectOpen(true);
-          }}
-          onOpenReceiver={() => {
-            setSettingsOpen(false);
-            setMode('receiver');
           }}
         />
       )}
