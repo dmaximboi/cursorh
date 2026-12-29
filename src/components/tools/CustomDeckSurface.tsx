@@ -332,7 +332,7 @@ export function CustomDeckSurface({
               <button
                 type="submit"
                 disabled={!label.trim() || (kind === 'macro' && !macroId)}
-                className="hw-cap-accent h-8 px-3.5 rounded-lg text-xs font-semibold ml-auto disabled:opacity-45"
+                className="hw-cap-accent h-8 px-3.5 rounded-lg text-xs font-semibold ml-auto disabled:opacity-50"
               >
                 Add
               </button>
