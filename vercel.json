@@ -1,7 +1,9 @@
 {
+  "redirects": [
+    { "source": "/", "destination": "/landing/", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/app", "destination": "/index.html" },
-    { "source": "/app/(.*)", "destination": "/$1" },
-    { "source": "/", "destination": "/landing/index.html" }
+    { "source": "/app/(.*)", "destination": "/$1" }
   ]
 }
