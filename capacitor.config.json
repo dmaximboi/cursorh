@@ -1,0 +1,9 @@
+{
+  "appId": "com.cursorh.remote",
+  "appName": "CURSORH",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

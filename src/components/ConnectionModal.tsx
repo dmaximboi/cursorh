@@ -40,7 +40,7 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
  const startCamera=async()=>{
   setQrError(null);pairedRef.current=false;
   if(!capabilities.camera||!capabilities.secureContext){setQrError('Camera scanning needs camera permission and a secure app context.');return;}
-  const Detector=(window as unknown as {BarcodeDetector?:new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<Array<{rawValue?:string}>>};BarcodeDetector?:unknown}).BarcodeDetector as unknown as (new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<Array<{rawValue?:string}>>})|undefined;
+  const Detector=(window as unknown as {BarcodeDetector?:new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<Array<{rawValue?:string}>>}}).BarcodeDetector as unknown as (new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<Array<{rawValue?:string}>>})|undefined;
   if(!Detector){setQrError('QR scanning is not supported by this WebView. Update Android System WebView or use the manual QR-payload fallback below.');return;}
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
