@@ -143,7 +143,7 @@ fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str(
   "laser_move"=>{let (w,h)=e.main_display().map_err(|x|x.to_string())?;let x=(p["x"].as_f64().unwrap_or(0.5)*w as f64).round() as i32;let y=(p["y"].as_f64().unwrap_or(0.5)*h as f64).round() as i32;e.move_mouse(x,y,Coordinate::Abs).map_err(|x|x.to_string())?;},
   _=>{}
  }},
- "power"|"display"|"system"=>return Err("This operating-system action is not implemented by the current desktop engine build.".into())_=>{}
+ "power"|"display"|"system"=>return Err("This operating-system action is not implemented by the current desktop engine build.".into()),_=>{}
  }Ok(())}
 #[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
  let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});
