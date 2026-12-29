@@ -70,6 +70,7 @@ export function ConnectionModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanTimerRef = useRef<number | null>(null);
+  const scanBusyRef = useRef(false);
 
   const stopCamera = useCallback(() => {
     if (scanTimerRef.current !== null) {
@@ -82,6 +83,7 @@ export function ConnectionModal({
       }
       streamRef.current = null;
     }
+    scanBusyRef.current = false;
     setScanning(false);
   }, []);
 
@@ -141,15 +143,32 @@ export function ConnectionModal({
       setQrError('Camera access is not available in this browser.');
       return;
     }
-    if (!capabilities.barcodeDetector) {
-      setQrError(
-        'This browser does not support native BarcodeDetector QR scanning. Paste the pairing payload or enter the 6-digit PIN in the Wi-Fi tab.',
-      );
+    if (!capabilities.secureContext) {
+      setQrError('Camera access requires HTTPS or localhost. Open the secure CURSORH website or use the Android app.');
+      return;
+    }
+    const DetectorCtor = (window as unknown as {
+      BarcodeDetector?: {
+        new (opts: {formats: string[]}): {
+          detect: (el: HTMLVideoElement) => Promise<Array<{rawValue?: string}>>;
+        };
+        getSupportedFormats?: () => Promise<string[]>;
+      };
+    }).BarcodeDetector;
+    if (typeof DetectorCtor !== 'function') {
+      setQrError('Native BarcodeDetector is unavailable in this browser. Use a supported Android Chromium browser or enter the PIN manually.');
       return;
     }
     try {
+      if (DetectorCtor.getSupportedFormats) {
+        const formats = await DetectorCtor.getSupportedFormats();
+        if (!formats.includes('qr_code')) {
+          setQrError('This device does not expose QR-code support through BarcodeDetector. Enter the 6-digit PIN in the Wi-Fi tab.');
+          return;
+        }
+      }
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {facingMode: 'environment'},
+        video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}},
         audio: false,
       });
       streamRef.current = stream;
@@ -159,25 +178,24 @@ export function ConnectionModal({
       }
       setScanning(true);
 
-      const DetectorCtor = (window as unknown as {
-        BarcodeDetector: new (opts: {formats: string[]}) => {
-          detect: (el: HTMLVideoElement) => Promise<Array<{rawValue?: string}>>;
-        };
-      }).BarcodeDetector;
       const detector = new DetectorCtor({formats: ['qr_code']});
 
       scanTimerRef.current = window.setInterval(async () => {
-        if (!videoRef.current) return;
+        const video = videoRef.current;
+        if (scanBusyRef.current || !video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+        scanBusyRef.current = true;
         try {
-          const codes = await detector.detect(videoRef.current);
-          const value = codes[0]?.rawValue;
-          if (value) {
+          const codes = await detector.detect(video);
+          const value = codes.find((code) => typeof code.rawValue === 'string')?.rawValue;
+          if (value && value.trim().startsWith('{')) {
             await parseAndPairQr(value);
           }
         } catch {
-          // Wait for next frame.
+          // A camera frame can be temporarily undecodable; continue scanning.
+        } finally {
+          scanBusyRef.current = false;
         }
-      }, 350);
+      }, 250);
     } catch {
       setQrError('Camera permission denied or unavailable.');
       stopCamera();
