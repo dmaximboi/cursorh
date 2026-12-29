@@ -6,9 +6,6 @@ on:
     paths: ["src/**", "public/**", "index.html", "capacitor.config.json", "package.json", ".github/workflows/android-apk.yml"]
 permissions:
   contents: write
-concurrency:
-  group: cursorh-release-assets
-  cancel-in-progress: false
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -50,6 +47,19 @@ jobs:
           path: CURSORH-Android.apk
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    needs: android
+    runs-on: ubuntu-latest
+    concurrency:
+      group: cursorh-release-assets
+      cancel-in-progress: false
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: CURSORH-Android-APK
+          path: release-assets
       - name: Publish Android APK release
         uses: softprops/action-gh-release@v2
         with:
@@ -58,5 +68,5 @@ jobs:
           prerelease: true
           make_latest: false
           overwrite_files: true
-          files: CURSORH-Android.apk
+          files: release-assets/CURSORH-Android.apk
           body: "First installable Android controller build. This debug-signed APK is for testing; a persistent private release keystore must be configured before stable in-place updates or Play Store distribution."

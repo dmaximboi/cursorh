@@ -6,9 +6,6 @@ on:
     paths: ["desktop-engine/**", ".github/workflows/desktop-engines.yml"]
 permissions:
   contents: write
-concurrency:
-  group: cursorh-release-assets
-  cancel-in-progress: false
 jobs:
   build:
     strategy:
@@ -51,6 +48,9 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: cursorh-release-assets
+      cancel-in-progress: false
     steps:
       - name: Download platform binaries
         uses: actions/download-artifact@v4
