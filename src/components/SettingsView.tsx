@@ -98,7 +98,7 @@ function ToggleRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${
-          checked ? 'bg-[#e0632a]' : 'bg-[var(--border-strong)]'
+          checked ? 'bg-[#2878f0]' : 'bg-[var(--border-strong)]'
         }`}
       >
         <span
@@ -244,7 +244,7 @@ export function SettingsView({
                   <button
                     type="button"
                     onClick={onOpenConnect}
-                    className="text-xs text-[#e0632a] font-medium hover:underline"
+                    className="text-xs text-[#2878f0] font-medium hover:underline"
                   >
                     Pair new PC
                   </button>
@@ -268,7 +268,7 @@ export function SettingsView({
                           type="button"
                           onClick={() => onForgetDevice(dev.id)}
                           aria-label={`Forget ${dev.hostName}`}
-                          className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[#e0632a]"
+                          className="min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[#2878f0]"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -744,7 +744,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={onDisconnectAll}
-                className="hw-cap min-h-[44px] px-4 rounded-xl text-xs font-medium text-[#e0632a]"
+                className="hw-cap min-h-[44px] px-4 rounded-xl text-xs font-medium text-[#2878f0]"
               >
                 Disconnect &amp; Revoke Current Session
               </button>
@@ -780,7 +780,7 @@ export function SettingsView({
                       className="hw-well rounded-lg px-3 py-2 flex items-center justify-between gap-2"
                     >
                       <span className="truncate">{String(name)}</span>
-                      <span className={ok ? 'text-[#e0632a]' : 'text-[var(--text-muted)]'}>
+                      <span className={ok ? 'text-[#2878f0]' : 'text-[var(--text-muted)]'}>
                         {ok ? 'yes' : 'no'}
                       </span>
                     </div>
