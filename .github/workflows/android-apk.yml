@@ -35,11 +35,41 @@ jobs:
           PY
       - name: Sync Capacitor
         run: npx cap sync android
-      - name: Build APK
-        working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
-      - name: Stage installable APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk CURSORH-Android.apk
+      - name: Build installable APK
+        env:
+          CURSORH_KEYSTORE_BASE64: ${{ secrets.CURSORH_KEYSTORE_BASE64 }}
+          CURSORH_KEYSTORE_PASSWORD: ${{ secrets.CURSORH_KEYSTORE_PASSWORD }}
+          CURSORH_KEY_ALIAS: ${{ secrets.CURSORH_KEY_ALIAS }}
+          CURSORH_KEY_PASSWORD: ${{ secrets.CURSORH_KEY_PASSWORD }}
+        run: |
+          if [ -n "$CURSORH_KEYSTORE_BASE64" ]; then
+            echo "$CURSORH_KEYSTORE_BASE64" | base64 --decode > android/app/cursorh-release.jks
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace("android {", """android {
+              signingConfigs {
+                  release {
+                      storeFile file("cursorh-release.jks")
+                      storePassword System.getenv("CURSORH_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("CURSORH_KEY_ALIAS")
+                      keyPassword System.getenv("CURSORH_KEY_PASSWORD")
+                  }
+              }
+          """, 1)
+          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
+          if n != 1:
+              raise SystemExit("Could not attach the persistent signing configuration to the Android release build.")
+          p.write_text(s)
+          PY
+            (cd android && ./gradlew --no-daemon assembleRelease)
+            cp android/app/build/outputs/apk/release/app-release.apk CURSORH-Android.apk
+          else
+            (cd android && ./gradlew --no-daemon assembleDebug)
+            cp android/app/build/outputs/apk/debug/app-debug.apk CURSORH-Android.apk
+          fi
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
