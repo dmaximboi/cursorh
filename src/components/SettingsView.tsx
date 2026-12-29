@@ -8,7 +8,7 @@ import {
   Shield,
   Sliders,
   Trash2,
-  Wifi,
+  QrCode,
 } from 'lucide-react';
 import {
   PROTOCOL_VERSION,
@@ -60,7 +60,7 @@ interface SettingsViewProps {
 }
 
 const SECTIONS: Array<{id: SettingsSection; label: string; icon: React.ComponentType<{className?: string}>}> = [
-  {id: 'connection', label: 'Connection', icon: Wifi},
+  {id: 'connection', label: 'Connection', icon: QrCode},
   {id: 'interface', label: 'Interface', icon: Sliders},
   {id: 'mouse', label: 'Mouse', icon: MousePointer2},
   {id: 'keyboard', label: 'Keyboard', icon: Keyboard},

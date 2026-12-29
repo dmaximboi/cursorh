@@ -6,7 +6,7 @@ import {
   MousePointer2,
   SlidersHorizontal,
   Settings,
-  Wifi,
+  QrCode,
 } from 'lucide-react';
 import type {SavedDevice, SurfaceId} from './shared/protocol';
 import {
@@ -214,7 +214,7 @@ export default function App() {
           {transport.isConnected && transport.hostOnline ? (
             <span className="inline-block w-2 h-2 rounded-full bg-[#2878f0]" aria-hidden="true" />
           ) : (
-            <Wifi className="w-3.5 h-3.5" />
+            <QrCode className="w-3.5 h-3.5" />
           )}
           <span className="truncate max-w-[140px]">
             {transport.isConnected && transport.hostInfo
@@ -235,7 +235,7 @@ export default function App() {
             {transport.isConnected && transport.hostOnline ? (
               <span className="inline-block w-2 h-2 rounded-full bg-[#2878f0]" aria-hidden="true" />
             ) : (
-              <Wifi className="w-3.5 h-3.5" />
+              <QrCode className="w-3.5 h-3.5" />
             )}
             <span className="truncate max-w-[120px]">
               {transport.isConnected && transport.hostInfo
