@@ -46,7 +46,7 @@ export function HomeSurface({
     <div className="min-h-full w-full flex flex-col items-center justify-between md:justify-center md:gap-8 px-4 sm:px-6 py-4 sm:py-8 md:py-6 max-w-4xl mx-auto">
       {/* Top quiet header row (mobile only; tablet/desktop uses unified top nav bar) */}
       <div className="md:hidden w-full flex items-center justify-between gap-4">
-        <img src="/cursorh-logo.svg" alt="CURSORH" className="h-9 w-10 object-contain" />
+        <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-9 w-10 object-contain" />
         <button
           type="button"
           onClick={onOpenSettings}
@@ -279,12 +279,16 @@ export function HomeSurface({
         </button>
       </div>
       <div className="w-full flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-2 text-[11px] text-[var(--text-muted)]">
-        <a href="https://github.com/dmaximboi/cursorh/releases/latest" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
-          Get desktop engine
+        <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
+          Desktop engine downloads
         </a>
         <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
           Windows · Linux · macOS downloads
         </a>
+        <a href="https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Android.apk" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
+          Get Android APK
+        </a>
+
       </div>
     </div>
   );

@@ -182,7 +182,7 @@ export default function App() {
           onClick={() => navigateSurface('home')}
           className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[36px] flex items-center"
         >
-          <img src="/cursorh-logo.svg" alt="CURSORH" className="h-7 w-8 object-contain" />
+          <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-7 w-8 object-contain" />
         </button>
 
         {/* Tablet/desktop primary surface switcher (single-line, always visible at top) */}
