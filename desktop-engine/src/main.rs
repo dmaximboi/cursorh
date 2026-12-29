@@ -46,9 +46,9 @@ async fn handle_socket(mut socket:WebSocket,st:Arc<AppState>){
  let first=tokio::time::timeout(std::time::Duration::from_secs(10),socket.recv()).await;
  let Ok(Some(Ok(Message::Text(text))))=first else{let _=socket.close().await;return;};
  let Ok(auth)=serde_json::from_str::<Value>(&text)else{let _=socket.close().await;return;};
- let sid=auth["sessionId"].as_str().unwrap_or("").to_string();let did=auth["deviceId"].as_str().unwrap_or("").to_string();let token=auth["token"].as_str().unwrap_or("").to_string();
- let valid={let sessions=st.sessions.lock().await;sessions.get(&sid).and_then(|s|s.devices.get(&did)).map(|d|secure_eq(&d.token_hash,&hash(&token))).unwrap_or(false)};
- if !valid{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"auth_error","message":"Device authentication failed."}).to_string())).await;let _=socket.close().await;return;}
+ let sid=auth["sessionId"].as_str().unwrap_or("").to_string();let token=auth["token"].as_str().unwrap_or("").to_string();
+ let did={let sessions=st.sessions.lock().await;sessions.get(&sid).and_then(|s|s.devices.iter().find(|(_,d)|secure_eq(&d.token_hash,&hash(&token))).map(|(id,_)|id.clone()))};
+ let Some(did)=did else{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"auth_error","message":"Device authentication failed."}).to_string())).await;let _=socket.close().await;return;};
  let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"auth_ok","role":"controller","sessionId":sid,"deviceId":did,"hostInfo":st.host_info,"hostOnline":true,"controllers":[],"nowPlaying":null}).to_string())).await;
  let mut last_seq=0u64;
  while let Some(Ok(msg))=socket.recv().await{match msg{
