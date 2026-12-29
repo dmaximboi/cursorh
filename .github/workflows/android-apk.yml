@@ -1,22 +1,13 @@
-name: Android APK
-
+name: Build CURSORH Android APK
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "capacitor.config.ts"
-      - "vite.config.ts"
-      - ".github/workflows/android-apk.yml"
-
+    paths: ["src/**", "public/**", "index.html", "capacitor.config.ts", "package.json", ".github/workflows/android-apk.yml"]
 permissions:
   contents: read
-
 jobs:
-  build-apk:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,23 +18,30 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Install repository dependencies
+      - name: Install dependencies
         run: npm install
-      - name: Install Capacitor tooling
-        run: npm install --no-save @capacitor/cli@7 @capacitor/core@7 @capacitor/android@7
-      - name: Build web controller
+      - name: Build mobile web application
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
-      - name: Sync Android assets
+      - name: Configure local engine permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\\n    <application android:usesCleartextTraffic="true"', 1)
+          p.write_text(s)
+          PY
+      - name: Sync Capacitor
         run: npx cap sync android
       - name: Build APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: cursorh-android-debug
+          name: CURSORH-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

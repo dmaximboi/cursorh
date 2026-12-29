@@ -1,0 +1,43 @@
+name: Build CURSORH Desktop Engines
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["desktop-engine/**", ".github/workflows/desktop-engines.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            binary: cursorh-engine.exe
+          - os: ubuntu-latest
+            name: linux
+            binary: cursorh-engine
+          - os: macos-latest
+            name: macos
+            binary: cursorh-engine
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux input dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxdo-dev libx11-dev libxtst-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native desktop engine
+        working-directory: desktop-engine
+        run: cargo build --release
+      - name: Stage binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "desktop-engine/target/release/${{ matrix.binary }}" "dist/${{ matrix.binary }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CURSORH-Desktop-${{ matrix.name }}
+          path: dist/*
+          retention-days: 30

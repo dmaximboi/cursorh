@@ -1,0 +1,84 @@
+use axum::{extract::{ws::{Message,WebSocket,WebSocketUpgrade},State},http::StatusCode,response::IntoResponse,routing::{get,post},Json,Router};
+use enigo::{Axis,Button,Coordinate,Direction,Enigo,Key,Keyboard,Mouse,Settings};
+use futures_util::{SinkExt,StreamExt};
+use qrcode::{render::unicode,QrCode};
+use rand::{Rng,RngCore};
+use serde_json::{json,Value};
+use sha2::{Digest,Sha256};
+use std::{collections::HashMap,net::SocketAddr,sync::{Arc,Mutex as StdMutex}};
+use tokio::sync::Mutex;
+use tower_http::cors::CorsLayer;
+
+const PORT:u16=47832;
+const PROTOCOL:&str="1.0.0";
+#[derive(Clone)] struct Device{token_hash:String}
+struct Session{pin_hash:String,pin_expires:u64,attempts:u8,host_name:String,host_os:String,expires:u64,consumed:bool,devices:HashMap<String,Device>}
+struct AppState{sessions:Mutex<HashMap<String,Session>>,input:StdMutex<Enigo>,host_info:Value}
+fn now()->u64{std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64}
+fn random_hex(n:usize)->String{let mut b=vec![0u8;n];rand::thread_rng().fill_bytes(&mut b);hex::encode(b)}
+fn hash(s:&str)->String{hex::encode(Sha256::digest(s.as_bytes()))}
+fn secure_eq(a:&str,b:&str)->bool{let aa=a.as_bytes();let bb=b.as_bytes();if aa.len()!=bb.len(){return false;}let mut x=0u8;for i in 0..aa.len(){x|=aa[i]^bb[i];}x==0}
+fn host_info()->Value{let name=hostname::get().unwrap_or_default().to_string_lossy().to_string();let os=std::env::consts::OS.to_string();let ip=local_ip_address::local_ip().map(|x|x.to_string()).unwrap_or_else(|_|"127.0.0.1".into());json!({"hostname":name,"platform":os,"release":"native","arch":std::env::consts::ARCH,"localIps":[ip],"protocolVersion":PROTOCOL,"port":PORT})}
+fn api_error(status:StatusCode,msg:&str)->(StatusCode,Json<Value>){(status,Json(json!({"error":msg})))}
+async fn create_pair(State(st):State<Arc<AppState>>)->impl IntoResponse{
+ let sid=random_hex(12);let pin=format!("{:06}",rand::thread_rng().gen_range(0..1_000_000u32));let nonce=random_hex(16);
+ let host=st.host_info["hostname"].as_str().unwrap_or("CURSORH Desktop").to_string();let os=st.host_info["platform"].as_str().unwrap_or("desktop").to_string();
+ let ip=st.host_info["localIps"][0].as_str().unwrap_or("127.0.0.1");let base=format!("http://{}:{}",ip,PORT);let expires=now()+300_000;
+ st.sessions.lock().await.insert(sid.clone(),Session{pin_hash:hash(&pin),pin_expires:expires,attempts:0,host_name:host.clone(),host_os:os,expires:now()+86_400_000,consumed:false,devices:HashMap::new()});
+ let payload=json!({"v":PROTOCOL,"s":sid,"p":pin,"n":nonce,"h":host,"u":base}).to_string();
+ if let Ok(qr)=QrCode::new(payload.as_bytes()){println!("{}",qr.render::<unicode::Dense1x2>().build());}
+ println!("\nCURSORH Desktop Engine is ready.\nPairing code: {} (expires in five minutes)\nLocal endpoint: {}\nKeep this window open while connected.\n",pin,base);
+ (StatusCode::CREATED,Json(json!({"sessionId":sid,"pin":pin,"expiresAt":expires,"hostInfo":st.host_info,"qrPayload":payload})))
+}
+async fn verify_pair(State(st):State<Arc<AppState>>,Json(body):Json<Value>)->Result<impl IntoResponse,(StatusCode,Json<Value>)>{
+ let pin=body["pin"].as_str().unwrap_or("").trim();let sid=body["sessionId"].as_str().unwrap_or("");
+ if pin.len()!=6||!pin.bytes().all(|b|b.is_ascii_digit()){return Err(api_error(StatusCode::BAD_REQUEST,"Enter a valid 6-digit pairing PIN."));}
+ let mut sessions=st.sessions.lock().await;let s=sessions.get_mut(sid).ok_or_else(||api_error(StatusCode::NOT_FOUND,"Pairing session not found or expired."))?;
+ if now()>s.pin_expires||s.consumed{return Err(api_error(StatusCode::GONE,"Pairing code expired. Restart the desktop engine."));}
+ if s.attempts>=5{return Err(api_error(StatusCode::TOO_MANY_REQUESTS,"Pairing locked. Restart the desktop engine."));}
+ if !secure_eq(&s.pin_hash,&hash(pin)){s.attempts+=1;return Err(api_error(StatusCode::FORBIDDEN,"Incorrect pairing code."));}
+ s.consumed=true;let did=random_hex(8);let token=random_hex(32);s.devices.insert(did.clone(),Device{token_hash:hash(&token)});
+ Ok((StatusCode::CREATED,Json(json!({"sessionId":sid,"deviceId":did,"deviceToken":token,"expiresAt":s.expires,"hostInfo":st.host_info}))))
+}
+async fn discover(State(st):State<Arc<AppState>>)->Json<Value>{let sessions=st.sessions.lock().await;let hosts:Vec<Value>=sessions.iter().filter(|(_,s)|!s.consumed&&now()<s.pin_expires).map(|(id,s)|json!({"sessionId":id,"hostName":s.host_name,"hostOs":s.host_os,"online":true})).collect();Json(json!({"hosts":hosts}))}
+async fn ws_route(ws:WebSocketUpgrade,State(st):State<Arc<AppState>>)->impl IntoResponse{ws.max_message_size(128*1024).on_upgrade(move|socket|handle_socket(socket,st))}
+async fn handle_socket(mut socket:WebSocket,st:Arc<AppState>){
+ let first=tokio::time::timeout(std::time::Duration::from_secs(10),socket.recv()).await;
+ let Ok(Some(Ok(Message::Text(text))))=first else{let _=socket.close().await;return;};
+ let Ok(auth)=serde_json::from_str::<Value>(&text)else{let _=socket.close().await;return;};
+ let sid=auth["sessionId"].as_str().unwrap_or("").to_string();let did=auth["deviceId"].as_str().unwrap_or("").to_string();let token=auth["token"].as_str().unwrap_or("").to_string();
+ let valid={let sessions=st.sessions.lock().await;sessions.get(&sid).and_then(|s|s.devices.get(&did)).map(|d|secure_eq(&d.token_hash,&hash(&token))).unwrap_or(false)};
+ if !valid{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"auth_error","message":"Device authentication failed."}).to_string())).await;let _=socket.close().await;return;}
+ let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"auth_ok","role":"controller","sessionId":sid,"deviceId":did,"hostInfo":st.host_info,"hostOnline":true,"controllers":[],"nowPlaying":null}).to_string())).await;
+ let mut last_seq=0u64;
+ while let Some(Ok(msg))=socket.recv().await{match msg{
+  Message::Text(raw)=>{let Ok(v)=serde_json::from_str::<Value>(&raw)else{continue;};if v["type"]=="ping"{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"pong","t":v["t"]}).to_string())).await;continue;}if v["type"]=="disconnect"{break;}if v["type"]!="input"{continue;}let seq=v["seq"].as_u64().unwrap_or(0);if seq<=last_seq{continue;}last_seq=seq;let mut input=st.input.lock().unwrap();if let Err(e)=apply_input(&mut input,&v["payload"]){let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"error","code":"input_unsupported","message":e}).to_string())).await;}}
+  Message::Close(_)=>break,_=>{}
+ }}
+}
+fn map_key(key:&str,code:&str)->Option<Key>{Some(match key.to_lowercase().as_str(){
+ "control"|"ctrl"=>Key::Control,"shift"=>Key::Shift,"alt"=>Key::Alt,"meta"|"command"|"super"=>Key::Meta,
+ "enter"|"return"=>Key::Return,"escape"|"esc"=>Key::Escape,"backspace"=>Key::Backspace,"tab"=>Key::Tab," " | "space"=>Key::Space,
+ "arrowup"=>Key::UpArrow,"arrowdown"=>Key::DownArrow,"arrowleft"=>Key::LeftArrow,"arrowright"=>Key::RightArrow,
+ "delete"=>Key::Delete,"home"=>Key::Home,"end"=>Key::End,"pageup"=>Key::PageUp,"pagedown"=>Key::PageDown,
+ _=>{if code.starts_with("Key")&&code.len()==4{Key::Unicode(code.chars().last()?.to_ascii_lowercase())}else if code.starts_with("Digit")&&code.len()==6{Key::Unicode(code.chars().last()?)}else if key.chars().count()==1{Key::Unicode(key.chars().next()?)}else{return None;}}
+})}
+fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str().unwrap_or(""){
+ "mouse_move"=>{e.move_mouse(p["dx"].as_f64().unwrap_or(0.0).round() as i32,p["dy"].as_f64().unwrap_or(0.0).round() as i32,Coordinate::Rel).map_err(|x|x.to_string())?;}
+ "mouse_button"=>{let b=match p["button"].as_str().unwrap_or("left"){"right"=>Button::Right,"middle"=>Button::Middle,_=>Button::Left};let d=match p["action"].as_str().unwrap_or("click"){"down"=>Direction::Press,"up"=>Direction::Release,_=>Direction::Click};e.button(b,d).map_err(|x|x.to_string())?;}
+ "mouse_scroll"=>{let sx=p["sx"].as_f64().unwrap_or(0.0).round() as i32;let sy=p["sy"].as_f64().unwrap_or(0.0).round() as i32;if sy!=0{e.scroll(sy/20,Axis::Vertical).map_err(|x|x.to_string())?;}if sx!=0{e.scroll(sx/20,Axis::Horizontal).map_err(|x|x.to_string())?;}}
+ "key_event"=>{if let Some(k)=map_key(p["key"].as_str().unwrap_or(""),p["code"].as_str().unwrap_or("")){let d=if p["action"]=="down"{Direction::Press}else{Direction::Release};e.key(k,d).map_err(|x|x.to_string())?;}}
+ "text_input"=>{let t=p["text"].as_str().unwrap_or("");if t.len()<=128{e.text(t).map_err(|x|x.to_string())?;}}
+ "shortcut"=>{let id=p["id"].as_str().unwrap_or("");let key=match id{"copy"=>Some('c'),"paste"=>Some('v'),"cut"=>Some('x'),"undo"=>Some('z'),"select_all"=>Some('a'),"save"=>Some('s'),"find"=>Some('f'),"new_tab"=>Some('t'),"refresh"=>Some('r'),_=>None};if let Some(c)=key{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(Key::Unicode(c),Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}}
+ "release_all"=>{for k in [Key::Control,Key::Shift,Key::Alt,Key::Meta]{let _=e.key(k,Direction::Release);}}
+ "gamepad"=>return Err("Virtual gamepad is not available in this build. A signed OS virtual-HID driver is required.".into()),
+ "media"=>return Err("Media-key mapping is not available in this build.".into()),_=>{}
+ }Ok(())}
+#[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
+ let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});
+ let app=Router::new().route("/api/pair/create",post(create_pair)).route("/api/pair/verify",post(verify_pair)).route("/api/discover",get(discover)).route("/ws",get(ws_route)).with_state(st.clone()).layer(CorsLayer::permissive());
+ let addr=SocketAddr::from(([0,0,0,0],PORT));println!("CURSORH Native Desktop Engine · {} · {}",st.host_info["platform"],st.host_info["arch"]);
+ println!("Native mouse and keyboard input is initialised. Allow private-network access if prompted.");
+ let listener=tokio::net::TcpListener::bind(addr).await.expect("Port 47832 is unavailable");let _=create_pair(State(st)).await;
+ if let Err(e)=axum::serve(listener,app).await{eprintln!("Engine stopped: {e}");}
+}
