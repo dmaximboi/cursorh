@@ -46,9 +46,7 @@ export function HomeSurface({
     <div className="min-h-full w-full flex flex-col items-center justify-between md:justify-center md:gap-8 px-4 sm:px-6 py-4 sm:py-8 md:py-6 max-w-4xl mx-auto">
       {/* Top quiet header row (mobile only; tablet/desktop uses unified top nav bar) */}
       <div className="md:hidden w-full flex items-center justify-between gap-4">
-        <div className="font-display text-base sm:text-lg font-bold tracking-[0.14em] text-[var(--text-primary)] whitespace-nowrap">
-          CURSORH
-        </div>
+        <img src="/cursorh-logo.svg" alt="CURSORH" className="h-9 w-10 object-contain" />
         <button
           type="button"
           onClick={onOpenSettings}
@@ -117,7 +115,7 @@ export function HomeSurface({
               y1="89"
               x2="80"
               y2="105"
-              stroke={isConnected ? '#e0632a' : 'currentColor'}
+              stroke={isConnected ? '#2878f0' : 'currentColor'}
               strokeOpacity={isConnected ? '0.9' : '0.28'}
               strokeWidth="1.25"
             />
@@ -126,7 +124,7 @@ export function HomeSurface({
               y1="97"
               x2="88"
               y2="97"
-              stroke={isConnected ? '#e0632a' : 'currentColor'}
+              stroke={isConnected ? '#2878f0' : 'currentColor'}
               strokeOpacity={isConnected ? '0.9' : '0.28'}
               strokeWidth="1.25"
             />
@@ -137,7 +135,7 @@ export function HomeSurface({
               y1="102"
               x2="180"
               y2="102"
-              stroke={isConnected ? '#e0632a' : 'currentColor'}
+              stroke={isConnected ? '#2878f0' : 'currentColor'}
               strokeOpacity={isConnected ? '0.95' : '0.22'}
               strokeWidth={isConnected ? '2' : '1.25'}
               strokeDasharray={isConnected ? undefined : '4 5'}
@@ -146,8 +144,8 @@ export function HomeSurface({
               cx="153"
               cy="102"
               r="3.5"
-              fill={isConnected ? '#e0632a' : 'var(--surface-cap)'}
-              stroke={isConnected ? '#e0632a' : 'var(--border-strong)'}
+              fill={isConnected ? '#2878f0' : 'var(--surface-cap)'}
+              stroke={isConnected ? '#2878f0' : 'var(--border-strong)'}
               strokeWidth="1.25"
             />
 
@@ -175,7 +173,7 @@ export function HomeSurface({
             {/* Cursor mark inside monitor */}
             <polygon
               points="248,70 248,88 253,83 258,90 261,88 256,81 263,81"
-              fill={isConnected ? '#e0632a' : 'currentColor'}
+              fill={isConnected ? '#2878f0' : 'currentColor'}
               fillOpacity={isConnected ? '1' : '0.32'}
             />
             {/* Monitor stand */}
@@ -205,7 +203,7 @@ export function HomeSurface({
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)] mb-4 sm:mb-5">
           {showDot && (
             <span
-              className="inline-block w-2 h-2 rounded-full bg-[#e0632a]"
+              className="inline-block w-2 h-2 rounded-full bg-[#2878f0]"
               aria-hidden="true"
             />
           )}
