@@ -73,7 +73,51 @@ fn map_key(key:&str,code:&str)->Option<Key>{Some(match key.to_lowercase().as_str
  "delete"=>Key::Delete,"home"=>Key::Home,"end"=>Key::End,"pageup"=>Key::PageUp,"pagedown"=>Key::PageDown,
  _=>{if code.starts_with("Key")&&code.len()==4{Key::Unicode(code.chars().last()?.to_ascii_lowercase())}else if code.starts_with("Digit")&&code.len()==6{Key::Unicode(code.chars().last()?)}else if key.chars().count()==1{Key::Unicode(key.chars().next()?)}else{return None;}}
 })}
-fn release_all(e:&mut Enigo){for k in [Key::Control,Key::Shift,Key::Alt,Key::Meta]{let _=e.key(k,Direction::Release);}for b in [Button::Left,Button::Right,Button::Middle]{let _=e.button(b,Direction::Release);}}
+fn release_all(e:&mut Enigo){
+ for k in [Key::Control,Key::Shift,Key::Alt,Key::Meta,Key::Space,Key::Escape,Key::Tab,Key::Backspace,Key::Return,Key::UpArrow,Key::DownArrow,Key::LeftArrow,Key::RightArrow,Key::Unicode('w'),Key::Unicode('a'),Key::Unicode('s'),Key::Unicode('d'),Key::Unicode('e'),Key::Unicode('q'),Key::Unicode('c'),Key::Unicode('v')]{let _=e.key(k,Direction::Release);}
+ for b in [Button::Left,Button::Right,Button::Middle]{let _=e.button(b,Direction::Release);}
+}
+fn set_key(e:&mut Enigo,key:Key,pressed:bool)->Result<(),String>{e.key(key,if pressed{Direction::Press}else{Direction::Release}).map_err(|x|x.to_string())}
+fn apply_gamepad(e:&mut Enigo,p:&Value)->Result<(),String>{
+ let control=p["control"].as_str().unwrap_or("");let action=p["action"].as_str().unwrap_or("");
+ if action=="axis"{
+  let value=p["value"].as_f64().unwrap_or(0.0);
+  match control{
+   "lt"=>set_key(e,Key::Control,value>0.35)?,
+   "rt"=>set_key(e,Key::Alt,value>0.35)?,
+   "left_stick"=>{
+    let x=p["x"].as_f64().unwrap_or(0.0);let y=p["y"].as_f64().unwrap_or(0.0);
+    set_key(e,Key::Unicode('a'),x< -0.28)?;set_key(e,Key::Unicode('d'),x>0.28)?;
+    set_key(e,Key::Unicode('w'),y< -0.28)?;set_key(e,Key::Unicode('s'),y>0.28)?;
+   },
+   "right_stick"=>{
+    let x=(p["x"].as_f64().unwrap_or(0.0)*18.0).round() as i32;
+    let y=(p["y"].as_f64().unwrap_or(0.0)*18.0).round() as i32;
+    if x!=0||y!=0{e.move_mouse(x,y,Coordinate::Rel).map_err(|x|x.to_string())?;}
+   },_=>{}
+  }return Ok(());
+ }
+ let key=match control{
+  "dpad_up"=>Key::UpArrow,"dpad_down"=>Key::DownArrow,"dpad_left"=>Key::LeftArrow,"dpad_right"=>Key::RightArrow,
+  "a"=>Key::Space,"b"=>Key::Escape,"x"=>Key::Unicode('e'),"y"=>Key::Unicode('q'),
+  "lb"=>Key::Shift,"rb"=>Key::Tab,"ls"=>Key::Unicode('c'),"rs"=>Key::Unicode('v'),
+  "select"=>Key::Backspace,"start"=>Key::Return,"home"=>Key::Meta,
+  _=>return Ok(())
+ };
+ set_key(e,key,action=="down")
+}
+fn apply_media(e:&mut Enigo,command:&str)->Result<(),String>{
+ let key=match command{
+  "play_pause"=>Key::MediaPlayPause,"prev"=>Key::MediaPrevTrack,"next"=>Key::MediaNextTrack,
+  "vol_up"=>Key::VolumeUp,"vol_down"=>Key::VolumeDown,"mute"=>Key::VolumeMute,
+  "stop"=>{
+   #[cfg(target_os="macos")] { return Err("The current macOS Enigo backend does not expose a media-stop key.".into()); }
+   #[cfg(not(target_os="macos"))] { Key::MediaStop }
+  },
+  _=>return Err("Unknown media command.".into())
+ };
+ e.key(key,Direction::Click).map_err(|x|x.to_string())
+}
 fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str().unwrap_or(""){
  "mouse_move"=>{e.move_mouse(p["dx"].as_f64().unwrap_or(0.0).round() as i32,p["dy"].as_f64().unwrap_or(0.0).round() as i32,Coordinate::Rel).map_err(|x|x.to_string())?;}
  "mouse_button"=>{let b=match p["button"].as_str().unwrap_or("left"){"right"=>Button::Right,"middle"=>Button::Middle,_=>Button::Left};let d=match p["action"].as_str().unwrap_or("click"){"down"=>Direction::Press,"up"=>Direction::Release,_=>Direction::Click};e.button(b,d).map_err(|x|x.to_string())?;}
@@ -82,8 +126,10 @@ fn apply_input(e:&mut Enigo,p:&Value)->Result<(),String>{match p["type"].as_str(
  "text_input"=>{let t=p["text"].as_str().unwrap_or("");if t.len()<=128{e.text(t).map_err(|x|x.to_string())?;}}
  "shortcut"=>{let id=p["id"].as_str().unwrap_or("");let key=match id{"copy"=>Some('c'),"paste"=>Some('v'),"cut"=>Some('x'),"undo"=>Some('z'),"select_all"=>Some('a'),"save"=>Some('s'),"find"=>Some('f'),"new_tab"=>Some('t'),"refresh"=>Some('r'),_=>None};if let Some(c)=key{let m=if cfg!(target_os="macos"){Key::Meta}else{Key::Control};e.key(m,Direction::Press).map_err(|x|x.to_string())?;e.key(Key::Unicode(c),Direction::Click).map_err(|x|x.to_string())?;e.key(m,Direction::Release).map_err(|x|x.to_string())?;}}
  "release_all"=>{release_all(e);}
- "gamepad"=>return Err("Virtual gamepad is not available in this build. A signed OS virtual-HID driver is required.".into()),
- "media"=>return Err("Media-key mapping is not available in this build.".into()),_=>{}
+ "gamepad"=>apply_gamepad(e,p)?,
+ "media"=>apply_media(e,p["command"].as_str().unwrap_or(""))?,
+ "presentation"=>{let key=match p["command"].as_str().unwrap_or(""){"start"=>Some(Key::F5),"end"=>Some(Key::Escape),"prev"=>Some(Key::LeftArrow),"next"=>Some(Key::RightArrow),"black_screen"=>Some(Key::Unicode('b')),_=>None};if let Some(k)=key{e.key(k,Direction::Click).map_err(|x|x.to_string())?;}},
+ "power"|"display"|"system"=>return Err("This operating-system action is not implemented by the current desktop engine build.".into()),_=>{}
  }Ok(())}
 #[tokio::main]async fn main(){let input=match Enigo::new(&Settings::default()){Ok(x)=>x,Err(e)=>{eprintln!("Could not initialise native input: {e}");std::process::exit(2);}};
  let st=Arc::new(AppState{sessions:Mutex::new(HashMap::new()),input:StdMutex::new(input),host_info:host_info()});

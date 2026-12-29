@@ -142,7 +142,12 @@ export function GameControllerSurface({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    return (
+      <div className="text-[10px] text-[var(--text-muted)] text-center leading-relaxed">
+        Desktop mapping: D-pad = arrows · A = Space · B = Esc · left stick = WASD · right stick = mouse.
+        This build maps to keyboard/mouse; it does not expose a native virtual gamepad device.
+      </div>
+) => ro.disconnect();
   }, []);
 
   useEffect(() => {
