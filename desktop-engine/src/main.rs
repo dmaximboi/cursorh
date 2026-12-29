@@ -1,6 +1,5 @@
 use axum::{extract::{ws::{Message,WebSocket,WebSocketUpgrade},State},http::StatusCode,response::IntoResponse,routing::{get,post},Json,Router};
 use enigo::{Axis,Button,Coordinate,Direction,Enigo,Key,Keyboard,Mouse,Settings};
-use futures_util::{SinkExt,StreamExt};
 use qrcode::{render::unicode,QrCode};
 use rand::{Rng,RngCore};
 use serde_json::{json,Value};
@@ -52,7 +51,7 @@ async fn handle_socket(mut socket:WebSocket,st:Arc<AppState>){
  let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"auth_ok","role":"controller","sessionId":sid,"deviceId":did,"hostInfo":st.host_info,"hostOnline":true,"controllers":[],"nowPlaying":null}).to_string())).await;
  let mut last_seq=0u64;
  while let Some(Ok(msg))=socket.recv().await{match msg{
-  Message::Text(raw)=>{let Ok(v)=serde_json::from_str::<Value>(&raw)else{continue;};if v["type"]=="ping"{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"pong","t":v["t"]}).to_string())).await;continue;}if v["type"]=="disconnect"{break;}if v["type"]!="input"{continue;}let seq=v["seq"].as_u64().unwrap_or(0);if seq<=last_seq{continue;}last_seq=seq;let mut input=st.input.lock().unwrap();if let Err(e)=apply_input(&mut input,&v["payload"]){let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"error","code":"input_unsupported","message":e}).to_string())).await;}}
+  Message::Text(raw)=>{let Ok(v)=serde_json::from_str::<Value>(&raw)else{continue;};if v["type"]=="ping"{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"pong","t":v["t"]}).to_string())).await;continue;}if v["type"]=="disconnect"{break;}if v["type"]!="input"{continue;}let seq=v["seq"].as_u64().unwrap_or(0);if seq<=last_seq{continue;}last_seq=seq;let result={let mut input=st.input.lock().unwrap();apply_input(&mut input,&v["payload"])};if let Err(e)=result{let _=socket.send(Message::Text(json!({"v":PROTOCOL,"type":"error","code":"input_unsupported","message":e}).to_string())).await;}}
   Message::Close(_)=>break,_=>{}
  }}
 }
