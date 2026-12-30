@@ -43,7 +43,7 @@ export function HomeSurface({
   return (
     <div className="min-h-full w-full flex flex-col items-center justify-between md:justify-center md:gap-8 px-4 sm:px-6 py-4 sm:py-8 md:py-6 max-w-4xl mx-auto">
       {/* Top quiet header row (mobile only; tablet/desktop uses unified top nav bar) */}
-      <div className="md:hidden w-full relative flex items-center justify-center pt-3 pb-1">
+      <div className="md:hidden w-full relative flex items-center justify-center pt-4 pb-1">
         <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.16em]"><img src="/cursorh-logo-white.svg" alt="" className="h-6 w-7 object-contain bg-[#050505] rounded-md p-0.5" /><span>CURSORH</span></div>
         <button
           type="button"
