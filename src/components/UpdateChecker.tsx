@@ -12,6 +12,12 @@ function compareVersions(a:string,b:string){
  return 0;
 }
 
+function findCanonicalApk(assets:ReleaseAsset[]){
+ return assets.find(asset=>asset.name==='Cursorh.apk')
+  ?? assets.find(asset=>asset.name==='CURSORH-Android.apk')
+  ?? null;
+}
+
 export type AndroidUpdate = {version:string;url:string};
 export type UpdateStatus = 'checking'|'up-to-date'|'update-available'|'error';
 
@@ -34,8 +40,11 @@ export function useAndroidUpdates(){
    const response=await fetch('https://api.github.com/repos/dmaximboi/cursorh/releases?per_page=20',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
    if(!response.ok)throw new Error('Release check failed');
    const releases=(await response.json()) as Release[];
-   const release=releases.filter(r=>!r.draft&&r.assets?.some(asset=>asset.name==='CURSORH-Android.apk')).sort((x,y)=>Date.parse(y.published_at??'')-Date.parse(x.published_at??''))[0];
-   const apk=release?.assets.find(asset=>asset.name==='CURSORH-Android.apk');
+   const candidates=releases
+    .filter(release=>!release.draft&&findCanonicalApk(release.assets??[]))
+    .sort((a,b)=>Date.parse(b.published_at??'')-Date.parse(a.published_at??''));
+   const release=candidates[0];
+   const apk=release?findCanonicalApk(release.assets??[]):null;
    if(release&&apk&&compareVersions(release.tag_name,info.version)>0){
     setUpdate({version:release.tag_name.replace(/^v/i,''),url:apk.browser_download_url});
     setDismissed(false);
