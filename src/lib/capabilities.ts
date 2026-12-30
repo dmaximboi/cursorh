@@ -65,7 +65,7 @@ export function buildWsUrl(endpointBase?: string): string {
     if (trimmed.startsWith('https://')) {
       return `wss://${trimmed.slice('https://'.length)}/ws`;
     }
-    return `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${trimmed}/ws`;
+    return `ws://${trimmed}/ws`;
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${proto}//${window.location.host}/ws`;
@@ -83,7 +83,7 @@ export function buildHttpBase(endpointBase?: string): string {
     if (trimmed.startsWith('wss://')) {
       return `https://${trimmed.slice('wss://'.length).replace(/\/ws$/, '')}`;
     }
-    return `${window.location.protocol}//${trimmed}`;
+    return `http://${trimmed}`;
   }
   return window.location.origin;
 }
