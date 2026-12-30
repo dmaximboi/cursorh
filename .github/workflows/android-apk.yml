@@ -178,8 +178,16 @@ jobs:
           SDK_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
           test -s "$APK"
           BADGING="$("$SDK_TOOLS/aapt" dump badging "$APK")"
-          echo "$BADGING" | grep -F "name='$EXPECTED_PACKAGE'" >/dev/null
-          echo "$BADGING" | grep -F "versionName='$EXPECTED_VERSION'" >/dev/null
+          printf '%s\\n' "$BADGING"
+          PACKAGE_LINE="$(printf '%s\\n' "$BADGING" | sed -n '1p')"
+          case "$PACKAGE_LINE" in
+            *"name='$EXPECTED_PACKAGE'"*) ;;
+            *) echo "::error::APK package ID mismatch. Expected $EXPECTED_PACKAGE. Actual: $PACKAGE_LINE"; exit 1 ;;
+          esac
+          case "$PACKAGE_LINE" in
+            *"versionName='$EXPECTED_VERSION'"*) ;;
+            *) echo "::error::APK version mismatch. Expected $EXPECTED_VERSION. Actual: $PACKAGE_LINE"; exit 1 ;;
+          esac
           "$SDK_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           echo "Verified package, version and APK signature."
       - name: Upload APK artifact
