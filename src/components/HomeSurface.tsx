@@ -44,7 +44,7 @@ export function HomeSurface({
     <div className="min-h-full w-full flex flex-col items-center justify-between md:justify-center md:gap-8 px-4 sm:px-6 py-4 sm:py-8 md:py-6 max-w-4xl mx-auto">
       {/* Top quiet header row (mobile only; tablet/desktop uses unified top nav bar) */}
       <div className="md:hidden w-full flex items-center justify-between gap-4">
-        <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-9 w-10 object-contain" />
+        <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-9 w-10 object-contain bg-[#050505] rounded-md p-1" />
         <button
           type="button"
           onClick={onOpenSettings}
