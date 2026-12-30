@@ -1,4 +1,4 @@
-name: Build CURSORH Android APK
+name: Build Cursorh Android APK
 on:
   workflow_dispatch:
   push:
@@ -27,7 +27,32 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: rm -rf android && npx cap add android
-      - name: Generate CURSORH Android launcher icon
+      - name: Set Android version from package.json
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          parts = [int(x) for x in os.environ["APP_VERSION"].split(".")]
+          version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace("defaultConfig {", f'defaultConfig {{\n        versionCode {version_code}\n        versionName "{os.environ["APP_VERSION"]}"', 1)
+          p.write_text(s)
+          PY
+      - name: Configure camera and local-engine access
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\n    <application android:usesCleartextTraffic="true"', 1)
+          p.write_text(s)
+          PY
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Generate Cursorh launcher icon from the official CURSORH brand mark
         run: |
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin imagemagick
@@ -88,31 +113,6 @@ jobs:
               ], check=True)
               subprocess.run(["cp", str(output), str(folder / "ic_launcher_round.png")], check=True)
           PY
-      - name: Set Android version from package.json
-        env:
-          APP_VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          parts = [int(x) for x in os.environ["APP_VERSION"].split(".")]
-          version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
-          p = Path("android/app/build.gradle")
-          s = p.read_text()
-          s = s.replace("defaultConfig {", f'defaultConfig {{\n        versionCode {version_code}\n        versionName "{os.environ["APP_VERSION"]}"', 1)
-          p.write_text(s)
-          PY
-      - name: Configure camera and local-engine access
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\n    <application android:usesCleartextTraffic="true"', 1)
-          p.write_text(s)
-          PY
-      - name: Sync Capacitor
-        run: npx cap sync android
       - name: Build installable APK
         env:
           CURSORH_KEYSTORE_BASE64: ${{ secrets.CURSORH_KEYSTORE_BASE64 }}
@@ -143,16 +143,16 @@ jobs:
           p.write_text(s)
           PY
             (cd android && ./gradlew --no-daemon assembleRelease)
-            cp android/app/build/outputs/apk/release/app-release.apk CURSORH-Android.apk
+            cp android/app/build/outputs/apk/release/app-release.apk Cursorh.apk
           else
             (cd android && ./gradlew --no-daemon assembleDebug)
-            cp android/app/build/outputs/apk/debug/app-debug.apk CURSORH-Android.apk
+            cp android/app/build/outputs/apk/debug/app-debug.apk Cursorh.apk
           fi
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CURSORH-Android-APK
-          path: CURSORH-Android.apk
+          name: Cursorh-APK
+          path: Cursorh.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -167,7 +167,7 @@ jobs:
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
-          name: CURSORH-Android-APK
+          name: Cursorh-APK
           path: release-assets
       - name: Publish versioned Android APK release
         uses: softprops/action-gh-release@v2
@@ -177,5 +177,5 @@ jobs:
           prerelease: false
           make_latest: true
           overwrite_files: true
-          files: release-assets/CURSORH-Android.apk
+          files: release-assets/Cursorh.apk
           body: "Android controller update. Install over the existing app; Android will ask you to approve the installation."
