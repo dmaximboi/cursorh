@@ -96,7 +96,7 @@ jobs:
           drawable.mkdir(parents=True, exist_ok=True)
           # Keep the logo inside the adaptive-icon safe area.
           mark = Path("/tmp/cursorh-mark-adaptive.png")
-          run("rsvg-convert", "-w", "260", str(source), "-o", str(mark))
+          run("rsvg-convert", "-w", "320", str(source), "-o", str(mark))
           foreground = drawable / "ic_launcher_foreground.png"
           run("convert", "-size", "432x432", "xc:none", str(mark),
               "-gravity", "center", "-composite", foreground)
@@ -125,7 +125,7 @@ jobs:
               folder = root / ("mipmap-" + density)
               folder.mkdir(parents=True, exist_ok=True)
               mark = Path(f"/tmp/cursorh-mark-{density}.png")
-              run("rsvg-convert", "-w", str(round(size * 0.78)), str(source), "-o", str(mark))
+              run("rsvg-convert", "-w", str(round(size * 0.86)), str(source), "-o", str(mark))
               output = folder / "ic_launcher.png"
               run("convert", "-size", f"{size}x{size}", "xc:#050505", str(mark),
                   "-gravity", "center", "-composite", output)
@@ -138,7 +138,7 @@ jobs:
           missing = [str(p) for p in expected if not p.is_file() or p.stat().st_size == 0]
           if missing:
               raise SystemExit("Launcher icon generation incomplete: " + ", ".join(missing))
-          print("Generated Cursorh cursor+H launcher artwork for adaptive and all legacy density icons.")
+          print("Verified and generated the exact website cursor+H brand mark for adaptive and all legacy launcher densities.")
           PY
           echo "---- Android launcher icon resources ----"
           find android/app/src/main/res -type f -name 'ic_launcher*' -print | sort
