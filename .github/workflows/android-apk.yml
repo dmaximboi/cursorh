@@ -30,22 +30,6 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: rm -rf android && npx cap add android
-      - name: Set Android version from package.json
-        env:
-          APP_VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          parts = [int(x) for x in os.environ["APP_VERSION"].split(".")]
-          if len(parts) != 3 or any(x < 0 for x in parts):
-              raise SystemExit("package.json version must be a numeric major.minor.patch version")
-          version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
-          p = Path("android/app/build.gradle")
-          s = p.read_text()
-          s = s.replace("defaultConfig {", f'defaultConfig {{\n        versionCode {version_code}\n        versionName "{os.environ["APP_VERSION"]}"', 1)
-          p.write_text(s)
-          PY
       - name: Configure camera and local-engine access
         run: |
           python3 - <<'PY'
@@ -57,6 +41,31 @@ jobs:
           PY
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Set and verify Android version from package.json
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          parts = [int(x) for x in os.environ["APP_VERSION"].split(".")]
+          if len(parts) != 3 or any(x < 0 for x in parts):
+              raise SystemExit("package.json version must be a numeric major.minor.patch version")
+          version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          pattern = r'(?m)^(\\s*defaultConfig\\s*\\{)'
+          replacement = f'\\1\\n        versionCode {version_code}\\n        versionName "{os.environ["APP_VERSION"]}"'
+          s, count = re.subn(pattern, replacement, s, count=1)
+          if count != 1:
+              raise SystemExit("Could not locate Android defaultConfig block; refusing to build with a fallback version.")
+          p.write_text(s)
+          if f"versionCode {version_code}" not in s or f'versionName "{os.environ["APP_VERSION"]}"' not in s:
+              raise SystemExit("Android version configuration did not persist.")
+          print(f"Configured Android version {os.environ['APP_VERSION']} ({version_code}).")
+          PY
       - name: Generate Cursorh launcher icon from the official CURSORH brand mark
         run: |
           sudo apt-get update
