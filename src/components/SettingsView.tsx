@@ -57,6 +57,11 @@ interface SettingsViewProps {
   onForgetDevice: (id: string) => void;
   onDisconnectAll: () => void;
   onOpenConnect: () => void;
+  appVersion: string;
+  updateAvailable: {version:string;url:string}|null;
+  updateStatus: 'checking'|'up-to-date'|'update-available'|'error';
+  checkingForUpdates: boolean;
+  onCheckForUpdates: () => void;
 }
 
 const SECTIONS: Array<{id: SettingsSection; label: string; icon: React.ComponentType<{className?: string}>}> = [
@@ -120,6 +125,11 @@ export function SettingsView({
   onForgetDevice,
   onDisconnectAll,
   onOpenConnect,
+  appVersion,
+  updateAvailable,
+  updateStatus,
+  checkingForUpdates,
+  onCheckForUpdates,
 }: SettingsViewProps) {
   const [section, setSection] = useState<SettingsSection>('connection');
 
@@ -734,6 +744,22 @@ export function SettingsView({
                 <p className="text-[var(--text-muted)] mt-0.5">
                   Your phone. Your PC. One seamless control system. · Protocol {PROTOCOL_VERSION}
                 </p>
+              </div>
+
+              <div className="hw-well rounded-xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-medium">App version</div>
+                    <div className="text-[var(--text-muted)] mt-0.5">Installed version: {appVersion}</div>
+                  </div>
+                  <button type="button" onClick={onCheckForUpdates} disabled={checkingForUpdates} className="min-h-[36px] px-3 rounded-lg bg-[#2878f0] text-white text-[11px] font-semibold disabled:opacity-60">
+                    {checkingForUpdates ? 'Checking…' : 'Check for updates'}
+                  </button>
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)]" role="status" aria-live="polite">
+                  {updateStatus === 'checking' ? 'Checking GitHub for the latest Android release…' : updateStatus === 'error' ? 'Could not check for updates. Check your internet connection and try again.' : updateAvailable ? `CURSORH ${updateAvailable.version} is available.` : 'You are using the latest available version.'}
+                </p>
+                {updateAvailable && <a href={updateAvailable.url} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center min-h-[36px] px-3 rounded-lg border border-[#2878f0]/40 text-[#2878f0] font-semibold text-[11px]">Download update</a>}
               </div>
 
               <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
