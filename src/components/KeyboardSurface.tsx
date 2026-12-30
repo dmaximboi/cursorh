@@ -773,6 +773,7 @@ export function KeyboardSurface({
                   onPointerUp={handleSpacePointerUp}
                   onPointerCancel={handleSpacePointerUp}
                   data-pressed={pressedCode === 'Space'}
+                  data-space-scrub
                   className="hw-cap flex-[4.2] min-w-0 h-full rounded-md text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-center"
                 >
                   Space
