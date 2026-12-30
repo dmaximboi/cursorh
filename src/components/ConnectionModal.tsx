@@ -15,6 +15,8 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
  const [scanning,setScanning]=useState(false);
  const [qrError,setQrError]=useState<string|null>(null);
  const [deviceName,setDeviceName]=useState('');
+ const [manualPin,setManualPin]=useState('');
+ const [manualEndpoint,setManualEndpoint]=useState('');
  const videoRef=useRef<HTMLVideoElement|null>(null);
  const streamRef=useRef<MediaStream|null>(null);
  const timerRef=useRef<number|null>(null);
@@ -32,7 +34,7 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
   setQrError(null);
   try{
    const parsed=JSON.parse(raw.trim()) as {v?:string;s?:string;p?:string;u?:string};
-   if(parsed.v!=='1.0.0'||!parsed.s||!parsed.p||!parsed.u||!/^\\d{6}$/.test(parsed.p))throw new Error('This is not a valid CURSORH desktop pairing QR.');
+   if(parsed.v!=='1.0.0'||!parsed.s||!parsed.p||!parsed.u||!/^\d{6}$/.test(parsed.p))throw new Error('This is not a valid CURSORH desktop pairing QR.');
    const url=new URL(parsed.u);
    if(url.protocol!=='http:'&&url.protocol!=='https:')throw new Error('Unsupported desktop connection address.');
    const ok=await onPair({pin:parsed.p,sessionId:parsed.s,endpointBase:parsed.u,deviceName:deviceName.trim()||undefined});
@@ -75,6 +77,15 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
      {scanning&&<button type="button" onClick={stopCamera} className="w-full h-10 rounded-lg hw-cap text-xs">Stop scanner</button>}
      <div><label htmlFor="cursorh-device-name" className="block text-xs text-[var(--text-secondary)] mb-1.5">Give this phone a name (optional)</label><input id="cursorh-device-name" value={deviceName} onChange={e=>setDeviceName(e.target.value)} maxLength={40} placeholder="My phone" className="w-full h-10 px-3 rounded-lg hw-well text-xs outline-none"/></div>
      {qrError&&<div className="rounded-lg p-3 border border-red-500/40 bg-red-500/10 text-xs flex gap-2"><AlertCircle className="w-4 h-4 shrink-0"/>{qrError}</div>}
+     <div className="border-t border-[var(--border-hairline)] pt-4 space-y-2">
+      <div className="text-xs font-semibold">Pair with a code instead</div>
+      <p className="text-[11px] text-[var(--text-muted)]">Enter the six-digit code shown in the desktop window and its local address, for example 192.168.1.20:47832.</p>
+      <input aria-label="Desktop address" value={manualEndpoint} onChange={e=>setManualEndpoint(e.target.value)} placeholder="192.168.1.20:47832" className="w-full h-10 px-3 rounded-lg hw-well text-xs outline-none"/>
+      <div className="flex gap-2">
+       <input aria-label="Six-digit pairing code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={manualPin} onChange={e=>setManualPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6-digit pairing code" className="min-w-0 flex-1 h-10 px-3 rounded-lg hw-well text-xs outline-none tracking-[0.2em]"/>
+       <button type="button" disabled={busy||manualPin.length!==6||!manualEndpoint.trim()} onClick={()=>void onPair({pin:manualPin,endpointBase:manualEndpoint.trim(),deviceName:deviceName.trim()||undefined})} className="hw-cap-accent min-h-[40px] px-4 rounded-lg text-xs font-semibold disabled:opacity-40">Pair</button>
+      </div>
+     </div>
      <details className="text-xs text-[var(--text-muted)]"><summary className="cursor-pointer">QR scanner not working? Paste pairing data</summary><PastePair onPair={parseAndPairQr} disabled={busy}/></details>
     </div>
     {savedDevices.length>0&&<div className="space-y-2"><div className="text-xs font-medium text-[var(--text-secondary)]">Paired devices</div>{savedDevices.map(dev=><div key={dev.id} className="hw-well rounded-xl px-3 py-2.5 flex items-center justify-between gap-2"><div className="min-w-0"><div className="text-xs font-medium truncate">{dev.hostName}</div><div className="text-[11px] text-[var(--text-muted)] truncate">{dev.hostOs}</div></div><button type="button" onClick={()=>onForgetDevice(dev.id)} aria-label={`Forget ${dev.hostName}`} className="min-h-[36px] min-w-[36px] rounded-lg"><Trash2 className="w-4 h-4"/></button></div>)}</div>}
