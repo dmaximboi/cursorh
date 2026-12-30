@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cursorh.vercel.app/sitemap.xml
