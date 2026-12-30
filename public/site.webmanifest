@@ -1,0 +1,17 @@
+{
+  "name": "CURSORH — Your phone, in control",
+  "short_name": "CURSORH",
+  "description": "Turn your Android phone into a wireless mouse, keyboard and game controller for your computer.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080a0d",
+  "theme_color": "#080a0d",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
