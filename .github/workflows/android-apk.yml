@@ -34,15 +34,58 @@ jobs:
           python3 - <<'PY'
           import subprocess
           from pathlib import Path
-          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+
           root = Path("android/app/src/main/res")
+          logo = Path("/tmp/cursorh-logo.png")
+
+          # Android 8+ uses adaptive icons, so generate the foreground artwork
+          # as well as the legacy density-specific launcher bitmaps.
+          subprocess.run([
+              "rsvg-convert", "-w", "260",
+              "public/cursorh-logo-white.svg", "-o", str(logo)
+          ], check=True)
+
+          drawable = root / "drawable"
+          drawable.mkdir(parents=True, exist_ok=True)
+          subprocess.run([
+              "convert", "-size", "432x432", "xc:none", str(logo),
+              "-gravity", "center", "-composite",
+              str(drawable / "ic_launcher_foreground.png")
+          ], check=True)
+
+          values = root / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "ic_launcher_background.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
+              '<resources><color name="ic_launcher_background">#050505</color></resources>\\n'
+          )
+
+          adaptive = root / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          icon_xml = (
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\\n'
+              '    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\\n'
+              '</adaptive-icon>\\n'
+          )
+          (adaptive / "ic_launcher.xml").write_text(icon_xml)
+          (adaptive / "ic_launcher_round.xml").write_text(icon_xml)
+
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for density, size in sizes.items():
               folder = root / ("mipmap-" + density)
               folder.mkdir(parents=True, exist_ok=True)
-              logo = Path("/tmp/cursorh-launcher-logo.png")
-              subprocess.run(["rsvg-convert", "-w", str(int(size*.78)), "-h", str(int(size*.70)), "public/cursorh-logo-white.svg", "-o", str(logo)], check=True)
+              mark = Path("/tmp/cursorh-launcher-mark.png")
+              subprocess.run([
+                  "rsvg-convert", "-w", str(int(size * .78)),
+                  "public/cursorh-logo-white.svg", "-o", str(mark)
+              ], check=True)
               output = folder / "ic_launcher.png"
-              subprocess.run(["convert", "-size", f"{size}x{size}", "xc:#050505", str(logo), "-gravity", "center", "-composite", str(output)], check=True)
+              subprocess.run([
+                  "convert", "-size", f"{size}x{size}", "xc:#050505",
+                  str(mark), "-gravity", "center", "-composite", str(output)
+              ], check=True)
               subprocess.run(["cp", str(output), str(folder / "ic_launcher_round.png")], check=True)
           PY
       - name: Set Android version from package.json
