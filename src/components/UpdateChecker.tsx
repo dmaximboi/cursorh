@@ -1,9 +1,9 @@
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {App} from '@capacitor/app';
-import {Download,RefreshCw,X} from 'lucide-react';
+import {Download,X} from 'lucide-react';
 
-type ReleaseAsset={name:string;browser_download_url:string;content_type:string};
-type Release={tag_name:string;html_url:string;draft:boolean;published_at:string|null;assets:ReleaseAsset[]};
+type ReleaseAsset={name:string;browser_download_url:string};
+type Release={tag_name:string;draft:boolean;published_at:string|null;assets:ReleaseAsset[]};
 
 function compareVersions(a:string,b:string){
  const parse=(v:string)=>v.replace(/^v/i,'').split(/[.+-]/).slice(0,3).map(x=>Number.parseInt(x,10)||0);
@@ -14,12 +14,12 @@ function compareVersions(a:string,b:string){
 
 export function UpdateChecker(){
  const [update,setUpdate]=useState<{version:string;url:string}|null>(null);
- const [checking,setChecking]=useState(false);
  const [dismissed,setDismissed]=useState(false);
+ const checkingRef=useRef(false);
 
  const check=useCallback(async()=>{
-  if(checking)return;
-  setChecking(true);
+  if(checkingRef.current)return;
+  checkingRef.current=true;
   try{
    const info=await App.getInfo();
    const response=await fetch('https://api.github.com/repos/dmaximboi/cursorh/releases?per_page=20',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
@@ -32,14 +32,16 @@ export function UpdateChecker(){
     setDismissed(false);
    }else setUpdate(null);
   }catch(error){console.warn('[CURSORH] Could not check for Android updates',error);}
-  finally{setChecking(false);}
- },[checking]);
+  finally{checkingRef.current=false;}
+ },[]);
 
  useEffect(()=>{
+  let active=true;
   void check();
-  let listener:{remove:()=>Promise<void>}|undefined;
-  void App.addListener('appStateChange',({isActive})=>{if(isActive)void check();}).then(handle=>{listener=handle;});
-  return()=>{void listener?.remove();};
+  void App.addListener('appStateChange',({isActive})=>{if(isActive)void check();}).then(handle=>{
+   if(active)handle.remove();else void handle.remove();
+  });
+  return()=>{active=false;};
  },[check]);
 
  if(!update||dismissed)return null;

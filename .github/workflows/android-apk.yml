@@ -20,7 +20,7 @@ jobs:
           java-version: "21"
       - name: Read app version
         id: version
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         run: npm install
       - name: Build mobile web application
@@ -38,7 +38,7 @@ jobs:
           version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s = s.replace("defaultConfig {", f'defaultConfig {{\\n        versionCode {version_code}\\n        versionName "{os.environ["APP_VERSION"]}"', 1)
+          s = s.replace("defaultConfig {", f'defaultConfig {{\n        versionCode {version_code}\n        versionName "{os.environ["APP_VERSION"]}"', 1)
           p.write_text(s)
           PY
       - name: Configure camera and local-engine access
@@ -47,7 +47,7 @@ jobs:
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\\n    <application android:usesCleartextTraffic="true"', 1)
+          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\n    <application android:usesCleartextTraffic="true"', 1)
           p.write_text(s)
           PY
       - name: Sync Capacitor
@@ -76,7 +76,7 @@ jobs:
                   }
               }
           """, 1)
-          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not attach the persistent signing configuration to the Android release build.")
           p.write_text(s)
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Read app version
         id: version
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
