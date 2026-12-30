@@ -1,0 +1,51 @@
+import {useCallback,useEffect,useState} from 'react';
+import {App} from '@capacitor/app';
+import {Download,RefreshCw,X} from 'lucide-react';
+
+type ReleaseAsset={name:string;browser_download_url:string;content_type:string};
+type Release={tag_name:string;html_url:string;draft:boolean;published_at:string|null;assets:ReleaseAsset[]};
+
+function compareVersions(a:string,b:string){
+ const parse=(v:string)=>v.replace(/^v/i,'').split(/[.+-]/).slice(0,3).map(x=>Number.parseInt(x,10)||0);
+ const av=parse(a),bv=parse(b);
+ for(let i=0;i<3;i++){if((av[i]??0)!==(bv[i]??0))return (av[i]??0)-(bv[i]??0);}
+ return 0;
+}
+
+export function UpdateChecker(){
+ const [update,setUpdate]=useState<{version:string;url:string}|null>(null);
+ const [checking,setChecking]=useState(false);
+ const [dismissed,setDismissed]=useState(false);
+
+ const check=useCallback(async()=>{
+  if(checking)return;
+  setChecking(true);
+  try{
+   const info=await App.getInfo();
+   const response=await fetch('https://api.github.com/repos/dmaximboi/cursorh/releases?per_page=20',{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+   if(!response.ok)throw new Error('Release check failed');
+   const releases=(await response.json()) as Release[];
+   const release=releases.filter(r=>!r.draft&&r.assets?.some(a=>a.name==='CURSORH-Android.apk')).sort((a,b)=>Date.parse(b.published_at??'')-Date.parse(a.published_at??''))[0];
+   const apk=release?.assets.find(a=>a.name==='CURSORH-Android.apk');
+   if(release&&apk&&compareVersions(release.tag_name,info.version)>0){
+    setUpdate({version:release.tag_name.replace(/^v/i,''),url:apk.browser_download_url});
+    setDismissed(false);
+   }else setUpdate(null);
+  }catch(error){console.warn('[CURSORH] Could not check for Android updates',error);}
+  finally{setChecking(false);}
+ },[checking]);
+
+ useEffect(()=>{
+  void check();
+  let listener:{remove:()=>Promise<void>}|undefined;
+  void App.addListener('appStateChange',({isActive})=>{if(isActive)void check();}).then(handle=>{listener=handle;});
+  return()=>{void listener?.remove();};
+ },[check]);
+
+ if(!update||dismissed)return null;
+ return <div className="mx-3 mt-2 mb-1 rounded-xl border border-[#2878f0]/40 bg-[#2878f0]/10 px-3 py-3 flex items-center gap-3" role="status">
+  <div className="min-w-0 flex-1"><div className="text-xs font-semibold text-[var(--text-primary)]">CURSORH {update.version} is available</div><p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Download the latest APK to update this app.</p></div>
+  <a href={update.url} target="_blank" rel="noreferrer" className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#2878f0] text-white px-3 py-2 text-xs font-semibold"><Download className="w-3.5 h-3.5"/> Update</a>
+  <button type="button" onClick={()=>setDismissed(true)} aria-label="Dismiss update notice" className="shrink-0 p-1 text-[var(--text-muted)]"><X className="w-4 h-4"/></button>
+ </div>;
+}

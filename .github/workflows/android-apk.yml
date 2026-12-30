@@ -18,19 +18,36 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Read app version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         run: npm install
       - name: Build mobile web application
         run: npm run build
       - name: Generate Android project
         run: rm -rf android && npx cap add android
+      - name: Set Android version from package.json
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          parts = [int(x) for x in os.environ["APP_VERSION"].split(".")]
+          version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace("defaultConfig {", f'defaultConfig {{\\n        versionCode {version_code}\\n        versionName "{os.environ["APP_VERSION"]}"', 1)
+          p.write_text(s)
+          PY
       - name: Configure camera and local-engine access
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
-          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\n    <application android:usesCleartextTraffic="true"', 1)
+          s = s.replace("<application", '<uses-permission android:name="android.permission.CAMERA" />\\n    <application android:usesCleartextTraffic="true"', 1)
           p.write_text(s)
           PY
       - name: Sync Capacitor
@@ -59,7 +76,7 @@ jobs:
                   }
               }
           """, 1)
-          s, n = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not attach the persistent signing configuration to the Android release build.")
           p.write_text(s)
@@ -81,22 +98,23 @@ jobs:
   release:
     needs: android
     runs-on: ubuntu-latest
-    concurrency:
-      group: cursorh-release-assets
-      cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+      - name: Read app version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
           name: CURSORH-Android-APK
           path: release-assets
-      - name: Publish Android APK release
+      - name: Publish versioned Android APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          name: CURSORH v0.1.0
-          prerelease: true
-          make_latest: false
+          tag_name: v${{ steps.version.outputs.version }}
+          name: CURSORH v${{ steps.version.outputs.version }}
+          prerelease: false
+          make_latest: true
           overwrite_files: true
           files: release-assets/CURSORH-Android.apk
-          body: "First installable Android controller build. This debug-signed APK is for testing; a persistent private release keystore must be configured before stable in-place updates or Play Store distribution."
+          body: "Android controller update. Install over the existing app; Android will ask you to approve the installation."

@@ -27,6 +27,7 @@ import {MotionMouseSurface} from './components/MotionMouseSurface';
 import {PrecisionCursorSurface} from './components/PrecisionCursorSurface';
 import {ControlSurface} from './components/ControlSurface';
 import {ConnectionModal} from './components/ConnectionModal';
+import {UpdateChecker} from './components/UpdateChecker';
 import {SettingsView} from './components/SettingsView';
 
 const SURFACE_ORDER: SurfaceId[] = ['home', 'keyboard', 'mouse', 'cursor', 'control'];
@@ -256,6 +257,8 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      <UpdateChecker />
 
       {/* Horizontal swipeable pager stage */}
       <main
