@@ -1,11 +1,6 @@
 {
   "redirects": [
     {
-      "source": "/download/desktop",
-      "destination": "https://github.com/dmaximboi/cursorh/releases/tag/v0.1.0",
-      "permanent": false
-    },
-    {
       "source": "/",
       "destination": "/landing/",
       "permanent": true
@@ -39,6 +34,14 @@
     {
       "source": "/app/(.*)",
       "destination": "/$1"
+    },
+    {
+      "source": "/download/desktop",
+      "destination": "/landing/desktop-download.html"
+    },
+    {
+      "source": "/download/desktop/",
+      "destination": "/landing/desktop-download.html"
     }
   ]
 }
