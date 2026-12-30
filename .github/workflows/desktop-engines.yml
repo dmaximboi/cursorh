@@ -8,6 +8,9 @@ permissions:
   contents: write
 jobs:
   build:
+    concurrency:
+      group: cursorh-release-${{ matrix.name }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
@@ -44,21 +47,7 @@ jobs:
           name: CURSORH-Desktop-${{ matrix.name }}
           path: dist/*
           retention-days: 30
-
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    concurrency:
-      group: cursorh-release-assets
-      cancel-in-progress: false
-    steps:
-      - name: Download platform binaries
-        uses: actions/download-artifact@v4
-        with:
-          pattern: CURSORH-Desktop-*
-          path: release-assets
-          merge-multiple: true
-      - name: Publish desktop engine release
+      - name: Publish platform engine download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.0
@@ -66,5 +55,6 @@ jobs:
           prerelease: true
           make_latest: false
           overwrite_files: true
-          files: release-assets/*
-          body: "First native desktop engine builds for Windows, Linux and macOS. Review platform permissions and limitations in the desktop-engine README."
+          files: dist/${{ matrix.asset }}
+          body: "Native CURSORH desktop engine. Run the executable and scan its one-time QR code from CURSORH Mobile. The local HTTP/WebSocket link is authenticated but not end-to-end encrypted; use a trusted private network."
+
