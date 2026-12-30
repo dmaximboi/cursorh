@@ -436,7 +436,7 @@ export default function App() {
           onOpenConnect={() => {
             setSettingsOpen(false);
             setConnectOpen(true);
-          }},
+          }}
           appVersion={androidUpdates.installedVersion}
           updateAvailable={androidUpdates.update}
           updateStatus={androidUpdates.status}
