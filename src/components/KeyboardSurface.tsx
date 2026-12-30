@@ -360,7 +360,7 @@ export function KeyboardSurface({
             : undefined
         }
       >
-        <div className="w-full h-full max-h-[min(820px,calc(100dvh-112px))] flex flex-col justify-center min-h-0">
+        <div className="w-full h-full max-h-[min(820px,calc(100dvh-96px))] flex flex-col justify-center min-h-0">
           {/* Single-line compact toolbar */}
           <div className="flex items-center justify-between gap-2 mb-1 shrink-0 min-w-0">
             <div className="flex items-baseline gap-1.5 shrink-0 min-w-0">

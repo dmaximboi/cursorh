@@ -162,14 +162,14 @@ export default function App() {
       <header
         className={`${
           activeSurface === 'home' ? 'hidden md:flex' : 'flex'
-        } h-10 sm:h-11 md:h-12 [@media(max-height:500px)]:h-10 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+        } h-7 sm:h-8 md:h-9 [@media(max-height:500px)]:h-7 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
       >
         <button
           type="button"
           onClick={() => navigateSurface('home')}
-          className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[36px] flex items-center"
+          className="absolute left-1/2 -translate-x-1/2 font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[28px] flex items-center"
         >
-          <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-7 w-8 object-contain bg-[#050505] rounded-md p-1" />
+          <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-6 w-7 object-contain bg-[#050505] rounded-md p-0.5" />
         </button>
 
         {/* Tablet/desktop primary surface switcher (single-line, always visible at top) */}
@@ -250,7 +250,7 @@ export default function App() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="Open settings"
-            className="min-h-[38px] min-w-[38px] rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 shrink-0 transition-colors"
+            className="min-h-[30px] min-w-[30px] rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/5 shrink-0 transition-colors"
           >
             <Settings className="w-4 h-4" />
           </button>

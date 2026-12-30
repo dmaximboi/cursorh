@@ -255,7 +255,7 @@ export function GameControllerSurface({
         className={
           useRotatedLandscape
             ? 'absolute top-1/2 left-1/2 flex items-center justify-center p-2 overflow-hidden'
-            : 'h-full w-full flex items-center justify-center px-2.5 sm:px-5 py-2 sm:py-3 max-w-5xl mx-auto overflow-hidden'
+            : 'h-[90%] w-[90%] mx-auto flex items-center justify-center p-0 overflow-hidden'
         }
         style={
           useRotatedLandscape
@@ -270,7 +270,7 @@ export function GameControllerSurface({
       >
         <div
           className={`hw-panel w-full overflow-hidden ${
-            isCompact ? 'h-full max-h-[340px] p-2 gap-1.5 rounded-2xl' : 'max-h-full max-w-4xl p-3 sm:p-4 lg:p-5 gap-3 sm:gap-4 rounded-3xl'
+            isCompact ? 'h-full w-full max-h-none max-w-none p-2 gap-1.5 rounded-2xl' : 'h-full w-full max-h-none max-w-none p-3 sm:p-4 lg:p-5 gap-3 sm:gap-4 rounded-3xl'
           } flex flex-col justify-between`}
         >
           {/* Top Shoulder Triggers & Compact Mode Strip */}

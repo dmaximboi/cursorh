@@ -92,8 +92,8 @@ export function NumpadSurface({
   };
 
   return (
-    <div className="h-full w-full flex flex-col items-center justify-center px-3 sm:px-5 py-2 sm:py-3 select-none overflow-hidden">
-      <div className="w-full max-w-xs sm:max-w-sm h-full max-h-[520px] flex flex-col gap-2">
+    <div className="h-full w-full flex flex-col items-center justify-center px-2 sm:px-4 py-1.5 select-none overflow-hidden">
+      <div className="w-full max-w-[420px] h-full max-h-full flex flex-col gap-2">
         {/* Compact readout / send bar */}
         <div className="hw-well rounded-xl px-3 py-2 flex items-center gap-2 shrink-0">
           <div className="flex-1 min-w-0">
@@ -121,7 +121,7 @@ export function NumpadSurface({
         </div>
 
         {/* Mechanical Numpad Grid */}
-        <div className="hw-panel flex-1 min-h-0 rounded-2xl p-2 sm:p-2.5 grid grid-cols-4 grid-rows-6 gap-1.5 sm:gap-2">
+        <div className="hw-panel flex-1 min-h-0 rounded-2xl p-2 sm:p-2.5 grid grid-cols-4 grid-rows-[repeat(6,minmax(0,1fr))] gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => {
