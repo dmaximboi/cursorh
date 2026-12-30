@@ -164,7 +164,7 @@ export default function App() {
       <header
         className={`${
           activeSurface === 'home' ? 'hidden md:flex' : 'flex'
-        } h-[52px] sm:h-[52px] md:h-[52px] [@media(max-height:500px)]:h-11 pt-4 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+        } h-12 sm:h-12 md:h-12 [@media(max-height:500px)]:h-10 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
       >
         <button
           type="button"

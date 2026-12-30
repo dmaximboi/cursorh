@@ -217,8 +217,14 @@ jobs:
             *"versionName='$EXPECTED_VERSION'"*) ;;
             *) echo "::error::APK version mismatch. Expected $EXPECTED_VERSION. Actual: $PACKAGE_LINE"; exit 1 ;;
           esac
-          "$SDK_TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          echo "Verified package, version and APK signature."
+          SIGNATURE_OUTPUT="$("$SDK_TOOLS/apksigner" verify --verbose --print-certs "$APK")"
+          printf '%s\n' "$SIGNATURE_OUTPUT"
+          EXPECTED_CERT_SHA256="b07bb0d789b89250f47d41a046f3ce85946e6e8c03cf6aceb3ac6dc7eecb1d17"
+          if ! printf '%s\n' "$SIGNATURE_OUTPUT" | grep -Fq "certificate SHA-256 digest: $EXPECTED_CERT_SHA256"; then
+            echo "::error::APK was not signed with the permanent Cursorh release certificate. Refusing to publish."
+            exit 1
+          fi
+          echo "Verified package, version and permanent Cursorh release certificate."
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
