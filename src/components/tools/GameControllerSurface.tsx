@@ -252,11 +252,7 @@ export function GameControllerSurface({
   return (
     <div ref={containerRef} className="h-full w-full relative overflow-hidden select-none [contain:layout_paint]">
       <div
-        className={
-          useRotatedLandscape
-            ? 'absolute top-1/2 left-1/2 flex items-center justify-center p-2 overflow-hidden'
-            : 'h-[90%] w-[90%] mx-auto flex items-center justify-center p-0 overflow-hidden'
-        }
+        className="absolute top-1/2 left-1/2 flex items-center justify-center p-0 overflow-hidden"
         style={
           useRotatedLandscape
             ? {
@@ -265,7 +261,12 @@ export function GameControllerSurface({
                 transform: 'translate(-50%, -50%) rotate(90deg)',
                 transformOrigin: 'center center',
               }
-            : undefined
+            : {
+                width: '90%',
+                height: '90%',
+                transform: 'translate(-50%, -50%)',
+                transformOrigin: 'center center',
+              }
         }
       >
         <div
