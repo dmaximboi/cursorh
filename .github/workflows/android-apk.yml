@@ -9,6 +9,9 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+    outputs:
+      release_ready: ${{ steps.signing.outputs.release_ready }}
+      artifact_name: ${{ steps.signing.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +38,8 @@ jobs:
           import os
           from pathlib import Path
           parts = [int(x) for x in os.environ["APP_VERSION"].split(".")]
+          if len(parts) != 3 or any(x < 0 for x in parts):
+              raise SystemExit("package.json version must be a numeric major.minor.patch version")
           version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
           p = Path("android/app/build.gradle")
           s = p.read_text()
@@ -62,9 +67,6 @@ jobs:
 
           root = Path("android/app/src/main/res")
           logo = Path("/tmp/cursorh-logo.png")
-
-          # Android 8+ uses adaptive icons, so generate the foreground artwork
-          # as well as the legacy density-specific launcher bitmaps.
           subprocess.run([
               "rsvg-convert", "-w", "260",
               "public/cursorh-logo-white.svg", "-o", str(logo)
@@ -81,18 +83,18 @@ jobs:
           values = root / "values"
           values.mkdir(parents=True, exist_ok=True)
           (values / "ic_launcher_background.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources><color name="ic_launcher_background">#050505</color></resources>\n'
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
+              '<resources><color name="ic_launcher_background">#050505</color></resources>\\n'
           )
 
           adaptive = root / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
           icon_xml = (
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <background android:drawable="@color/ic_launcher_background"/>\n'
-              '    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\n'
-              '</adaptive-icon>\n'
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\\n'
+              '    <foreground android:drawable="@drawable/ic_launcher_foreground"/>\\n'
+              '</adaptive-icon>\\n'
           )
           (adaptive / "ic_launcher.xml").write_text(icon_xml)
           (adaptive / "ic_launcher_round.xml").write_text(icon_xml)
@@ -113,16 +115,33 @@ jobs:
               ], check=True)
               subprocess.run(["cp", str(output), str(folder / "ic_launcher_round.png")], check=True)
           PY
-      - name: Build installable APK
+      - name: Select signing mode
+        id: signing
         env:
           CURSORH_KEYSTORE_BASE64: ${{ secrets.CURSORH_KEYSTORE_BASE64 }}
           CURSORH_KEYSTORE_PASSWORD: ${{ secrets.CURSORH_KEYSTORE_PASSWORD }}
           CURSORH_KEY_ALIAS: ${{ secrets.CURSORH_KEY_ALIAS }}
           CURSORH_KEY_PASSWORD: ${{ secrets.CURSORH_KEY_PASSWORD }}
         run: |
-          if [ -n "$CURSORH_KEYSTORE_BASE64" ]; then
-            echo "$CURSORH_KEYSTORE_BASE64" | base64 --decode > android/app/cursorh-release.jks
-            python3 - <<'PY'
+          if [ -n "$CURSORH_KEYSTORE_BASE64" ] && [ -n "$CURSORH_KEYSTORE_PASSWORD" ] && [ -n "$CURSORH_KEY_ALIAS" ] && [ -n "$CURSORH_KEY_PASSWORD" ]; then
+            echo "release_ready=true" >> "$GITHUB_OUTPUT"
+            echo "artifact_name=Cursorh-release-APK" >> "$GITHUB_OUTPUT"
+          else
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            echo "artifact_name=Cursorh-debug-APK" >> "$GITHUB_OUTPUT"
+            echo "::warning::Persistent signing secrets are incomplete. A debug APK will be built for testing only; it will NOT be published as a release."
+          fi
+      - name: Build signed release APK
+        if: steps.signing.outputs.release_ready == 'true'
+        env:
+          CURSORH_KEYSTORE_BASE64: ${{ secrets.CURSORH_KEYSTORE_BASE64 }}
+          CURSORH_KEYSTORE_PASSWORD: ${{ secrets.CURSORH_KEYSTORE_PASSWORD }}
+          CURSORH_KEY_ALIAS: ${{ secrets.CURSORH_KEY_ALIAS }}
+          CURSORH_KEY_PASSWORD: ${{ secrets.CURSORH_KEY_PASSWORD }}
+        run: |
+          echo "$CURSORH_KEYSTORE_BASE64" | base64 --decode > android/app/cursorh-release.jks
+          keytool -list -keystore android/app/cursorh-release.jks -storepass "$CURSORH_KEYSTORE_PASSWORD" -alias "$CURSORH_KEY_ALIAS" >/dev/null
+          python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("android/app/build.gradle")
@@ -137,37 +156,52 @@ jobs:
                   }
               }
           """, 1)
-          s, n = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not attach the persistent signing configuration to the Android release build.")
           p.write_text(s)
           PY
-            (cd android && ./gradlew --no-daemon assembleRelease)
-            cp android/app/build/outputs/apk/release/app-release.apk Cursorh.apk
-          else
-            (cd android && ./gradlew --no-daemon assembleDebug)
-            cp android/app/build/outputs/apk/debug/app-debug.apk Cursorh.apk
-          fi
+          (cd android && ./gradlew --no-daemon assembleRelease)
+          cp android/app/build/outputs/apk/release/app-release.apk Cursorh.apk
+      - name: Build debug APK for testing only
+        if: steps.signing.outputs.release_ready != 'true'
+        run: |
+          (cd android && ./gradlew --no-daemon assembleDebug)
+          cp android/app/build/outputs/apk/debug/app-debug.apk Cursorh.apk
+      - name: Verify APK package, version and signature
+        env:
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_PACKAGE: com.cursorh.remote
+        run: |
+          set -euo pipefail
+          APK="Cursorh.apk"
+          SDK_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          test -s "$APK"
+          test "$("$SDK_TOOLS/apkanalyzer" manifest application-id "$APK")" = "$EXPECTED_PACKAGE"
+          test "$("$SDK_TOOLS/apkanalyzer" manifest version-name "$APK")" = "$EXPECTED_VERSION"
+          "$SDK_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          echo "Verified package, version and APK signature."
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Cursorh-APK
+          name: ${{ steps.signing.outputs.artifact_name }}
           path: Cursorh.apk
           if-no-files-found: error
           retention-days: 30
 
   release:
     needs: android
+    if: needs.android.outputs.release_ready == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Read app version
         id: version
         run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
-      - name: Download Android APK
+      - name: Download signed Android APK
         uses: actions/download-artifact@v4
         with:
-          name: Cursorh-APK
+          name: Cursorh-release-APK
           path: release-assets
       - name: Publish versioned Android APK release
         uses: softprops/action-gh-release@v2
@@ -178,4 +212,4 @@ jobs:
           make_latest: true
           overwrite_files: true
           files: release-assets/Cursorh.apk
-          body: "Android controller update. Install over the existing app; Android will ask you to approve the installation."
+          body: "Signed Android controller update. Install over the existing app; Android will ask you to approve the installation."
