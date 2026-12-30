@@ -56,8 +56,8 @@ jobs:
           version_code = parts[0] * 1000000 + parts[1] * 1000 + parts[2]
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          version_code_pattern = r'(?m)^(\\s*)versionCode\\s+\\d+\\s*$'
-          version_name_pattern = r'(?m)^(\\s*)versionName\\s+["\\'].*?["\\']\\s*$'
+          version_code_pattern = r'(?m)^(\s*)versionCode\s+\d+\s*$'
+          version_name_pattern = r'(?m)^(\s*)versionName\s+".*?"\s*$'
           s, code_count = re.subn(version_code_pattern, lambda m: f'{m.group(1)}versionCode {version_code}', s, count=1)
           s, name_count = re.subn(version_name_pattern, lambda m: f'{m.group(1)}versionName "{os.environ["APP_VERSION"]}"', s, count=1)
           if code_count != 1 or name_count != 1:
