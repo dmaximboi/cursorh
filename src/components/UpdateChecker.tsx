@@ -41,7 +41,7 @@ export function useAndroidUpdates() {
   const [dismissed, setDismissed] = useState(false);
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<UpdateStatus>('up-to-date');
-  const [installedVersion, setInstalledVersion] = useState<string>(pkg.version || '1.0.5');
+  const [installedVersion, setInstalledVersion] = useState<string>(pkg.version || '1.0.7');
   const checkingRef = useRef(false);
   const lastCheckedRef = useRef(0);
 
@@ -57,7 +57,7 @@ export function useAndroidUpdates() {
       setStatus('checking');
 
       try {
-        let currentVersion = pkg.version || '1.0.5';
+        let currentVersion = pkg.version || '1.0.7';
         if (isNative) {
           const info = await App.getInfo();
           currentVersion = info.version;
