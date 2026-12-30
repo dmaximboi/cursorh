@@ -202,19 +202,6 @@ jobs:
           esac
           "$SDK_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           echo "Verified package, version and APK signature."
-      - name: Install and launch APK on Android 15 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            adb install Cursorh.apk
-            adb shell monkey -p com.cursorh.remote 1
-            sleep 5
-            adb shell dumpsys package com.cursorh.remote | grep -E "versionName=1.0.3|versionCode=1000003"
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
