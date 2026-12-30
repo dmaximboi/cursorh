@@ -32,6 +32,7 @@ struct Device {
     platform: String,
     token_hash: String,
     connected: bool,
+    authenticated: bool,
 }
 
 struct Session {
@@ -501,7 +502,8 @@ async fn verify_pair(
         return Err(api_error(StatusCode::FORBIDDEN, "Incorrect pairing code."));
     }
 
-    s.consumed = true;
+    // The one-time PIN is consumed only after the WebSocket token authenticates.
+    // This allows retry when HTTP verification succeeds but the socket is interrupted.
     let did = random_hex(8);
     let token = random_hex(32);
     s.devices.insert(
@@ -511,6 +513,7 @@ async fn verify_pair(
             platform: device_platform,
             token_hash: hash(&token),
             connected: false,
+            authenticated: false,
         },
     );
     Ok((
@@ -599,13 +602,23 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
     let did = {
         let mut sessions = st.sessions.lock().await;
         sessions.get_mut(&sid).and_then(|s| {
+            if now() > s.expires {
+                return None;
+            }
+            let token_hash = hash(&token);
             let found = s
                 .devices
                 .iter()
-                .find(|(_, d)| secure_eq(&d.token_hash, &hash(&token)))
+                .find(|(_, d)| {
+                    secure_eq(&d.token_hash, &token_hash) && (d.authenticated || !s.consumed)
+                })
                 .map(|(id, _)| id.clone());
             if let Some(ref id) = found {
+                // First successful authentication consumes the PIN. Existing
+                // authenticated devices remain eligible for later reconnects.
+                s.consumed = true;
                 if let Some(dev) = s.devices.get_mut(id) {
+                    dev.authenticated = true;
                     dev.connected = true;
                 }
             }
