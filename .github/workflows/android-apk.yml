@@ -65,6 +65,8 @@ jobs:
               raise SystemExit("Android version configuration did not persist.")
           print(f"Configured Android version {os.environ['APP_VERSION']} ({version_code}).")
           PY
+          echo "---- generated app Gradle configuration ----"
+          grep -n -A18 -B3 "defaultConfig" android/app/build.gradle
       - name: Generate Cursorh launcher icon from the official CURSORH brand mark
         run: |
           sudo apt-get update
