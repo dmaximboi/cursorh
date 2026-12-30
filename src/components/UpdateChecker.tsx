@@ -37,11 +37,13 @@ export function UpdateChecker(){
 
  useEffect(()=>{
   let active=true;
+  let removeListener:(()=>void)|undefined;
   void check();
   void App.addListener('appStateChange',({isActive})=>{if(isActive)void check();}).then(handle=>{
-   if(active)handle.remove();else void handle.remove();
+   if(active)removeListener=()=>{void handle.remove();};
+   else void handle.remove();
   });
-  return()=>{active=false;};
+  return()=>{active=false;removeListener?.();};
  },[check]);
 
  if(!update||dismissed)return null;
