@@ -20,7 +20,7 @@ jobs:
             name: linux
             binary: cursorh-engine
             asset: CURSORH-Linux
-          - os: macos-latest
+          - os: macos-14
             name: macos
             binary: cursorh-engine
             asset: CURSORH-macOS
