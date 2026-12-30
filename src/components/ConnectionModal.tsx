@@ -68,26 +68,18 @@ export function ConnectionModal({
   });
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const zxingStopRef = useRef<(() => void) | null>(null);
+  const timerRef = useRef<number | null>(null);
   const sessionActiveRef = useRef(false);
   const busyRef = useRef(false);
   const pairedRef = useRef(false);
 
   const stopCamera = useCallback(() => {
     sessionActiveRef.current = false;
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    if (zxingStopRef.current) {
-      try {
-        zxingStopRef.current();
-      } catch {
-        // ignore stop errors
-      }
-      zxingStopRef.current = null;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -174,9 +166,9 @@ export function ConnectionModal({
         });
         if (ok) {
           pairedRef.current = true;
-          stopCamera();
           onClose();
         }
+        stopCamera();
       } catch (e) {
         setQrError(
           e instanceof Error ? e.message : 'Unable to read this CURSORH pairing QR code.',
@@ -245,59 +237,28 @@ export function ConnectionModal({
         });
       };
 
-      // Prefer native BarcodeDetector when available (fastest on Android Chrome / WebView).
-      const NativeDetector = (
-        window as unknown as {
-          BarcodeDetector?: new (opts: {formats: string[]}) => {
-            detect: (source: HTMLVideoElement) => Promise<Array<{rawValue?: string}>>;
-          };
-        }
-      ).BarcodeDetector;
+      // Decode camera frames with jsQR on a canvas. Android WebView's native
+      // BarcodeDetector can fail on every frame without reporting it, and ZXing
+      // missed some valid desktop codes.
+      const {default: jsQR} = await import('jsqr');
+      if (!sessionActiveRef.current) return;
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', {willReadFrequently: true});
+      if (!context) throw new Error('This phone cannot read camera frames. Pair with the 6-digit code below.');
 
-      let usingNative = false;
-      if (typeof NativeDetector === 'function') {
-        try {
-          const detector = new NativeDetector({formats: ['qr_code']});
-          usingNative = true;
-          let lastDetectAt = 0;
-          const scanFrame = (now: number) => {
-            if (!sessionActiveRef.current || pairedRef.current) return;
-            if (video.readyState >= 2 && now - lastDetectAt >= 180 && !busyRef.current) {
-              lastDetectAt = now;
-              detector
-                .detect(video)
-                .then((codes) => {
-                  const first = codes[0]?.rawValue;
-                  if (first) handleDecoded(first);
-                })
-                .catch(() => {
-                  // Ignore single-frame detection failures.
-                });
-            }
-            rafRef.current = window.requestAnimationFrame(scanFrame);
-          };
-          rafRef.current = window.requestAnimationFrame(scanFrame);
-        } catch {
-          usingNative = false;
+      const scanFrame = () => {
+        if (!sessionActiveRef.current || pairedRef.current) return;
+        if (!busyRef.current && video.readyState >= 2 && video.videoWidth > 0) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          context.drawImage(video, 0, 0);
+          const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(frame.data, frame.width, frame.height);
+          if (code) handleDecoded(code.data);
         }
-      }
-
-      if (!usingNative) {
-        const {BrowserMultiFormatReader} = await import('@zxing/browser');
-        if (!sessionActiveRef.current) {
-          stopCamera();
-          return;
-        }
-        const reader = new BrowserMultiFormatReader();
-        const controls = await reader.decodeFromStream(stream, video, (result) => {
-          if (result) handleDecoded(result.getText());
-        });
-        if (!sessionActiveRef.current) {
-          controls.stop();
-          return;
-        }
-        zxingStopRef.current = () => controls.stop();
-      }
+        if (sessionActiveRef.current) timerRef.current = window.setTimeout(scanFrame, 200);
+      };
+      scanFrame();
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
       if (/notallowed|permission|denied/i.test(msg)) {
@@ -330,6 +291,11 @@ export function ConnectionModal({
       onClose();
     }
   };
+
+  const problem = qrError || errorMessage;
+  useEffect(() => {
+    if (open && problem) errorRef.current?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  }, [open, problem]);
 
   if (!open) return null;
   const busy = state === 'pairing' || state === 'connecting' || state === 'authenticating';
@@ -381,10 +347,10 @@ export function ConnectionModal({
             </div>
           )}
 
-          {errorMessage && (
-            <div className="rounded-lg p-3 border border-red-500/40 bg-red-500/10 text-xs flex gap-2">
+          {problem && (
+            <div ref={errorRef} role="alert" className="rounded-lg p-3 border border-red-500/40 bg-red-500/10 text-xs flex gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
+              <span>{problem}</span>
             </div>
           )}
 
@@ -467,13 +433,6 @@ export function ConnectionModal({
               />
             </div>
 
-            {qrError && (
-              <div className="rounded-lg p-3 border border-red-500/40 bg-red-500/10 text-xs flex gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{qrError}</span>
-              </div>
-            )}
-
             <div className="border-t border-[var(--border-hairline)] pt-4 space-y-2.5">
               <div className="text-xs font-semibold">Pair with a code instead</div>
               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
@@ -503,7 +462,7 @@ export function ConnectionModal({
                 />
                 <button
                   type="button"
-                  disabled={busy || manualPin.length !== 6 || !manualEndpoint.trim()}
+                  disabled={busy || manualPin.length !== 6}
                   onClick={() => void handleManualPair()}
                   className="hw-cap-accent min-h-[40px] px-5 rounded-lg text-xs font-semibold disabled:opacity-40 whitespace-nowrap"
                 >
