@@ -177,8 +177,9 @@ jobs:
           APK="Cursorh.apk"
           SDK_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
           test -s "$APK"
-          test "$("$SDK_TOOLS/apkanalyzer" manifest application-id "$APK")" = "$EXPECTED_PACKAGE"
-          test "$("$SDK_TOOLS/apkanalyzer" manifest version-name "$APK")" = "$EXPECTED_VERSION"
+          BADGING="$("$SDK_TOOLS/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep -F "name='$EXPECTED_PACKAGE'" >/dev/null
+          echo "$BADGING" | grep -F "versionName='$EXPECTED_VERSION'" >/dev/null
           "$SDK_TOOLS/apksigner" verify --verbose --print-certs "$APK"
           echo "Verified package, version and APK signature."
       - name: Upload APK artifact
