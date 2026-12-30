@@ -164,7 +164,15 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
       setErrorMessage(null);
       setState(isReconnect ? 'reconnecting' : 'connecting');
 
+      return new Promise<boolean>((resolve) => {
       let settled = false;
+      let authenticated = false;
+      let resolved = false;
+      const finish = (ok: boolean) => {
+        if (resolved) return;
+        resolved = true;
+        resolve(ok);
+      };
       const ws = new WebSocket(creds.wsUrl);
       wsRef.current = ws;
 
@@ -177,7 +185,8 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
             // ignore
           }
           setState('failed');
-          setErrorMessage(`Connection timed out after ${timeoutSec}s.`);
+          setErrorMessage(`Connection timed out after ${timeoutSec}s while authenticating with the desktop engine.`);
+          finish(false);
         }
       }, Math.max(3, timeoutSec) * 1000);
 
@@ -206,6 +215,8 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
 
         if (msg.type === 'auth_ok' && msg.role === 'controller') {
           settled = true;
+          authenticated = true;
+          finish(true);
           window.clearTimeout(connectTimeout);
           reconnectAttemptsRef.current = 0;
           setState('connected');
@@ -233,6 +244,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           setErrorMessage(msg.message);
           manualDisconnectRef.current = true;
           credsRef.current = null;
+          finish(false);
           return;
         }
 
@@ -282,9 +294,12 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           return;
         }
 
-        if (!settled) {
-          setState('failed');
-          setErrorMessage(ev.reason || 'Could not reach the CURSORH receiver.');
+        if (!authenticated) {
+          if (!settled) {
+            setState('failed');
+            setErrorMessage(ev.reason || 'The desktop closed the connection before authenticating this phone.');
+          }
+          finish(false);
           return;
         }
 
@@ -309,8 +324,9 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
 
       ws.addEventListener('error', () => {
         if (!settled) {
-          setErrorMessage('WebSocket transport error. Verify the address and receiver status.');
+          setErrorMessage('WebSocket transport error. The PIN was checked, but the phone could not authenticate with the desktop engine. Check the desktop firewall and local network.');
         }
+      });
       });
     },
     [autoReconnect, clearTimers, rawSend, timeoutSec],
@@ -401,6 +417,12 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           credsRef.current = creds;
 
           const now = Date.now();
+          const connected = await openSocket(creds, false);
+          if (!connected) {
+            credsRef.current = null;
+            return false;
+          }
+
           onPairedSaved({
             id: `${data.sessionId}:${data.deviceId}`,
             sessionId: data.sessionId,
@@ -410,8 +432,6 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
             pairedAt: now,
             lastConnectedAt: now,
           });
-
-          openSocket(creds, false);
           return true;
         } catch (err) {
           window.clearTimeout(timer);
