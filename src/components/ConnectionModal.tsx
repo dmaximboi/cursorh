@@ -80,7 +80,7 @@ export function ConnectionModal({open,onClose,state,errorMessage,hostInfo,savedD
      <div className="border-t border-[var(--border-hairline)] pt-4 space-y-2">
       <div className="text-xs font-semibold">Pair with a code instead</div>
       <p className="text-[11px] text-[var(--text-muted)]">Enter the six-digit code shown in the desktop window and its local address, for example 192.168.1.20:47832.</p>
-      <input aria-label="Desktop address" value={manualEndpoint} onChange={e=>setManualEndpoint(e.target.value)} placeholder="192.168.1.20:47832" className="w-full h-10 px-3 rounded-lg hw-well text-xs outline-none"/>
+      <input aria-label="Desktop address" value={manualEndpoint} onChange={e=>setManualEndpoint(e.target.value)} placeholder="http://192.168.1.20:47832" className="w-full h-10 px-3 rounded-lg hw-well text-xs outline-none"/>
       <div className="flex gap-2">
        <input aria-label="Six-digit pairing code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={manualPin} onChange={e=>setManualPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6-digit pairing code" className="min-w-0 flex-1 h-10 px-3 rounded-lg hw-well text-xs outline-none tracking-[0.2em]"/>
        <button type="button" disabled={busy||manualPin.length!==6||!manualEndpoint.trim()} onClick={()=>void onPair({pin:manualPin,endpointBase:manualEndpoint.trim(),deviceName:deviceName.trim()||undefined})} className="hw-cap-accent min-h-[40px] px-4 rounded-lg text-xs font-semibold disabled:opacity-40">Pair</button>
