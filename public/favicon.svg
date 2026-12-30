@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="360 350 920 820">
-<title>CURSORH</title><rect x="360" y="350" width="920" height="820" rx="170" fill="#080a0d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="360 350 920 820" role="img" aria-labelledby="title">
+<title>CURSORH</title>
+<rect x="360" y="350" width="920" height="820" rx="170" fill="#050505"/>
+<path fill="#ffffff" fill-rule="evenodd" d="M 1101 667 L 1100 826 L 1142 826 L 1142 778 L 1144 758 L 1200 758 L 1201 826 L 1243 826 L 1244 668 L 1201 668 L 1200 726 L 1144 726 L 1142 717 L 1142 667 Z M 466 397 L 437 406 L 416 424 L 405 445 L 402 460 L 402 476 L 429 692 L 471 1084 L 477 1110 L 489 1129 L 507 1142 L 527 1148 L 548 1146 L 568 1136 L 586 1119 L 605 1094 L 730 918 L 754 889 L 779 867 L 810 850 L 848 838 L 1033 803 L 1054 796 L 1069 782 L 1077 764 L 1078 746 L 1072 728 L 1059 713 L 1041 701 L 516 405 L 492 396 L 466 397 Z"/>
 <circle cx="1070" cy="747" r="7" fill="#2878F0"/>
 </svg>
