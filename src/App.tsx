@@ -163,14 +163,14 @@ export default function App() {
       <header
         className={`${
           activeSurface === 'home' ? 'hidden md:flex' : 'flex'
-        } h-7 sm:h-8 md:h-9 [@media(max-height:500px)]:h-7 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+        } h-9 sm:h-10 md:h-10 [@media(max-height:500px)]:h-9 pt-2 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
       >
         <button
           type="button"
           onClick={() => navigateSurface('home')}
-          className="absolute left-1/2 -translate-x-1/2 font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[28px] flex items-center"
+          className="absolute left-1/2 -translate-x-1/2 font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[28px] flex items-center gap-2"
         >
-          <img src="/cursorh-logo-white.svg" alt="CURSORH" className="h-6 w-7 object-contain bg-[#050505] rounded-md p-0.5" />
+          <img src="/cursorh-logo-white.svg" alt="" className="h-5 w-6 object-contain bg-[#050505] rounded-md p-0.5" /><span>CURSORH</span>
         </button>
 
         {/* Tablet/desktop primary surface switcher (single-line, always visible at top) */}
