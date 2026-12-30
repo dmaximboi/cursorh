@@ -27,7 +27,7 @@ import {MotionMouseSurface} from './components/MotionMouseSurface';
 import {PrecisionCursorSurface} from './components/PrecisionCursorSurface';
 import {ControlSurface} from './components/ControlSurface';
 import {ConnectionModal} from './components/ConnectionModal';
-import {UpdateChecker} from './components/UpdateChecker';
+import {UpdateChecker, useAndroidUpdates} from './components/UpdateChecker';
 import {SettingsView} from './components/SettingsView';
 
 const SURFACE_ORDER: SurfaceId[] = ['home', 'keyboard', 'mouse', 'cursor', 'control'];
@@ -45,6 +45,7 @@ const SURFACE_META: Record<
 
 export default function App() {
   const capabilities = useMemo(() => detectCapabilities(), []);
+  const androidUpdates = useAndroidUpdates();
 
   const [settings, setSettings] = useState<CursorhSettings>(() => loadSettings());
   const [savedDevices, setSavedDevices] = useState<SavedDevice[]>(() => loadSavedDevices());
@@ -258,7 +259,7 @@ export default function App() {
         </div>
       </header>
 
-      <UpdateChecker />
+      <UpdateChecker update={androidUpdates.update} dismissed={androidUpdates.dismissed} onDismiss={androidUpdates.dismiss} />
 
       {/* Horizontal swipeable pager stage */}
       <main
@@ -435,7 +436,12 @@ export default function App() {
           onOpenConnect={() => {
             setSettingsOpen(false);
             setConnectOpen(true);
-          }}
+          }},
+          appVersion={androidUpdates.installedVersion}
+          updateAvailable={androidUpdates.update}
+          updateStatus={androidUpdates.status}
+          checkingForUpdates={androidUpdates.checking}
+          onCheckForUpdates={androidUpdates.check}
         />
       )}
     </div>
