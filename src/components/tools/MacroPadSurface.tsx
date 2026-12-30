@@ -191,7 +191,7 @@ export function MacroPadSurface({
                 onChange={(e) => setName(e.target.value)}
                 maxLength={32}
                 placeholder="Macro name..."
-                className="hw-well flex-1 min-w-[140px] h-9 px-3 rounded-lg text-xs outline-none focus:border-[#e0632a]"
+                className="hw-well flex-1 min-w-[140px] h-9 px-3 rounded-lg text-xs outline-none focus:border-[#2878f0]"
               />
               <button
                 type="button"
@@ -329,7 +329,7 @@ export function MacroPadSurface({
                         type="button"
                         onClick={() => setSteps((prev) => prev.filter((item) => item.id !== s.id))}
                         aria-label="Remove step"
-                        className="text-[var(--text-muted)] hover:text-[#e0632a]"
+                        className="text-[var(--text-muted)] hover:text-[#2878f0]"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -381,7 +381,7 @@ export function MacroPadSurface({
                       className={`${
                         active || macro.accent
                           ? 'text-white/75 hover:text-white'
-                          : 'text-[var(--text-muted)] hover:text-[#e0632a]'
+                          : 'text-[var(--text-muted)] hover:text-[#2878f0]'
                       } shrink-0`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

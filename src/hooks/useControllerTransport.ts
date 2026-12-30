@@ -337,6 +337,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     async (params: {
       pin: string;
       endpointBase?: string;
+      fallbackBases?: string[];
       sessionId?: string;
       deviceName?: string;
     }): Promise<boolean> => {
@@ -347,59 +348,85 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         return false;
       }
 
-      const httpBase = buildHttpBase(params.endpointBase);
-      const wsUrl = buildWsUrl(params.endpointBase);
+      const candidates = [
+        params.endpointBase,
+        ...(params.fallbackBases ?? []),
+      ]
+        .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+        .filter((v, i, arr) => arr.indexOf(v) === i);
+
+      if (candidates.length === 0) {
+        candidates.push('');
+      }
 
       setState('pairing');
       setErrorMessage(null);
 
-      try {
-        const res = await fetch(`${httpBase}/api/pair/verify`, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            pin: cleanPin,
-            sessionId: params.sessionId || undefined,
-            deviceName: params.deviceName?.trim() || getSuggestedDeviceName(),
-            devicePlatform: navigator.platform || 'Browser',
-          }),
-        });
+      let lastNetworkError = '';
+      for (const candidate of candidates) {
+        const httpBase = buildHttpBase(candidate || undefined);
+        const wsUrl = buildWsUrl(candidate || undefined);
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 6000);
 
-        const data = (await res.json()) as Partial<PairingVerifyResponse> & {error?: string};
-        if (!res.ok || !data.deviceToken || !data.sessionId || !data.deviceId || !data.hostInfo) {
-          setState('failed');
-          setErrorMessage(data.error || 'Pairing failed. Check the PIN and try again.');
-          return false;
+        try {
+          const res = await fetch(`${httpBase}/api/pair/verify`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              pin: cleanPin,
+              sessionId: params.sessionId || undefined,
+              deviceName: params.deviceName?.trim() || getSuggestedDeviceName(),
+              devicePlatform: navigator.platform || 'Browser',
+            }),
+            signal: controller.signal,
+          });
+          window.clearTimeout(timer);
+
+          const data = (await res.json()) as Partial<PairingVerifyResponse> & {error?: string};
+          if (!res.ok || !data.deviceToken || !data.sessionId || !data.deviceId || !data.hostInfo) {
+            setState('failed');
+            setErrorMessage(data.error || 'Pairing failed. Check the 6-digit code and try again.');
+            return false;
+          }
+
+          const creds: ControllerSessionCredentials = {
+            sessionId: data.sessionId,
+            deviceId: data.deviceId,
+            deviceToken: data.deviceToken,
+            wsUrl,
+            httpBase,
+            hostInfo: data.hostInfo,
+          };
+          credsRef.current = creds;
+
+          const now = Date.now();
+          onPairedSaved({
+            id: `${data.sessionId}:${data.deviceId}`,
+            sessionId: data.sessionId,
+            hostName: data.hostInfo.hostname,
+            hostOs: data.hostInfo.platform,
+            endpointUrl: wsUrl,
+            pairedAt: now,
+            lastConnectedAt: now,
+          });
+
+          openSocket(creds, false);
+          return true;
+        } catch (err) {
+          window.clearTimeout(timer);
+          lastNetworkError =
+            err instanceof Error && err.name === 'AbortError'
+              ? 'Timed out'
+              : 'Network or CORS blocked';
         }
-
-        const creds: ControllerSessionCredentials = {
-          sessionId: data.sessionId,
-          deviceId: data.deviceId,
-          deviceToken: data.deviceToken,
-          wsUrl,
-          httpBase,
-          hostInfo: data.hostInfo,
-        };
-        credsRef.current = creds;
-
-        const now = Date.now();
-        onPairedSaved({
-          id: `${data.sessionId}:${data.deviceId}`,
-          sessionId: data.sessionId,
-          hostName: data.hostInfo.hostname,
-          hostOs: data.hostInfo.platform,
-          endpointUrl: wsUrl,
-          pairedAt: now,
-          lastConnectedAt: now,
-        });
-
-        openSocket(creds, false);
-        return true;
-      } catch {
-        setState('failed');
-        setErrorMessage('Could not reach pairing endpoint. Verify the receiver is running.');
-        return false;
       }
+
+      setState('failed');
+      setErrorMessage(
+        `Could not reach CURSORH Desktop (${lastNetworkError || 'unreachable'}). Check that both devices are on the same Wi-Fi network, the desktop app is open, and firewall allows port 47832.`,
+      );
+      return false;
     },
     [onPairedSaved, openSocket],
   );

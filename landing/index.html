@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080a0d">
+<meta name="theme-color" content="#06080c">
 <meta name="application-name" content="CURSORH">
 <meta name="apple-mobile-web-app-title" content="CURSORH">
 <meta name="description" content="Turn your Android phone into a wireless mouse, keyboard and game controller for your computer with CURSORH.">
@@ -33,28 +34,1497 @@
 <meta name="twitter:image" content="https://cursorh.vercel.app/og-image.svg">
 <meta name="twitter:image:alt" content="CURSORH — your phone and computer, one seamless control system.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CURSORH","applicationCategory":"UtilitiesApplication","operatingSystem":"Android, Windows, macOS, Linux","url":"https://cursorh.vercel.app/","description":"Turn your Android phone into a wireless mouse, keyboard and game controller for your computer with CURSORH."}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.170.0"
+  }
+}
+</script>
 <style>
-:root{color-scheme:dark;--bg:#080a0d;--line:#252d38;--text:#f4f6f8;--muted:#9ba6b4;--blue:#2878f0;--max:1080px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(var(--max),calc(100% - 48px));margin:auto}
-header{height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080a0ded;backdrop-filter:blur(18px);z-index:5}.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:.18em}.brand img{width:32px;height:29px;object-fit:contain;background:#050505;border-radius:6px;padding:3px}nav{display:flex;gap:30px;color:var(--muted);font-size:12px}nav a:hover{color:white}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:8px;background:var(--blue);color:white;font-size:12px;font-weight:750;transition:background .2s,transform .2s}.btn:hover{background:#438cff;transform:translateY(-1px)}.btn.secondary{background:transparent;border:1px solid #3b4655;color:var(--text)}.btn.secondary:hover{background:#141a23}
-.hero{padding:112px 0 100px;max-width:820px;text-align:center}.eyebrow,.kicker{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#83b4ff;font-weight:700}.hero h1{font-size:clamp(52px,8.5vw,94px);letter-spacing:-.075em;line-height:.98;margin:22px 0 20px;font-weight:780}.hero h1 span{color:#83b4ff}.lead{max-width:650px;margin:auto;color:var(--muted);font-size:16px;line-height:1.85}.hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px}
-.section{padding:82px 0;border-top:1px solid var(--line)}.section-head{display:flex;align-items:end;justify-content:space-between;gap:36px;margin-bottom:30px}.section-head h2{font-size:clamp(34px,5vw,58px);letter-spacing:-.07em;line-height:1;margin:12px 0 0}.section-head p{max-width:430px;margin:0;color:var(--muted);font-size:13px;line-height:1.8}.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:24px}.tab{border:0;border-bottom:2px solid transparent;background:none;color:#8793a2;padding:13px 0;font-size:12px;font-weight:750;cursor:pointer}.tab[aria-selected=true]{color:white;border-color:var(--blue)}
-.experience{display:grid;grid-template-columns:.8fr 1.2fr;gap:48px;align-items:center;min-height:390px}.experience-copy h3{font-size:30px;letter-spacing:-.055em;margin:12px 0}.experience-copy p{color:var(--muted);font-size:13px;line-height:1.85;max-width:380px}.hint{margin-top:22px;color:#7e8da0;font-size:10px;letter-spacing:.13em;text-transform:uppercase}.demo{height:360px;border:1px solid #2a3542;border-radius:18px;background:linear-gradient(145deg,#111923,#0b0f15);padding:22px;display:flex;align-items:center;justify-content:center;overflow:hidden}.touchpad{width:100%;height:100%;border:1px solid #34485f;border-radius:12px;background:radial-gradient(ellipse at center,#142235,#0c1118 75%);position:relative;touch-action:none}.pointer{position:absolute;left:50%;top:50%;width:18px;height:18px;border:1.5px solid #86b8ff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 20px #2878f088;pointer-events:none}.keyboard-demo{width:100%;display:flex;flex-direction:column;gap:12px}.typed{min-height:48px;border:1px solid #334252;border-radius:8px;padding:13px;color:#c9dcf5;font:12px ui-monospace,monospace;overflow-wrap:anywhere}.keys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.key{height:39px;min-width:0;border:1px solid #354253;border-radius:6px;background:#1b2633;color:#e3eaf2;font:11px ui-monospace,monospace;cursor:pointer;box-shadow:0 2px #070a0e}.key:active{transform:translateY(2px);background:#245da5;box-shadow:none}.key.space{grid-column:span 10}.pad-demo{width:100%;display:flex;align-items:center;justify-content:space-between;gap:24px}.stick{width:clamp(110px,32%,150px);aspect-ratio:1;border:1px solid #40566f;border-radius:50%;background:radial-gradient(circle,#243b53,#101a26);position:relative;touch-action:none}.knob{position:absolute;left:50%;top:50%;width:42%;height:42%;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#8da5be,#1a2939);border:1px solid #b2c5d9}.face{display:grid;grid-template-columns:repeat(2,48px);gap:12px}.face button{width:48px;height:48px;border-radius:50%;border:1px solid #506780;background:#1c2d40;color:#d8eaff;font-weight:800;cursor:pointer}.face button:active,.face button.down{background:#2878f0}
-.how{display:grid;grid-template-columns:repeat(3,1fr);gap:34px}.how article{border-top:1px solid #34404e;padding-top:18px}.how b{font-size:10px;color:#83b4ff;letter-spacing:.12em}.how h3{font-size:18px;letter-spacing:-.03em;margin:15px 0 8px}.how p{font-size:13px;line-height:1.85;color:var(--muted);margin:0}.downloads{display:grid;grid-template-columns:1fr 1fr;gap:54px}.download{border-top:1px solid #34404e;padding-top:22px}.download h3{font-size:28px;letter-spacing:-.05em;margin:13px 0 8px}.download p{max-width:440px;color:var(--muted);font-size:13px;line-height:1.85}.download .btn{margin-top:12px}footer{border-top:1px solid var(--line);padding:28px 0 38px;color:#8491a1;font-size:11px;display:flex;justify-content:space-between;gap:18px}footer strong{color:white}
-@media(max-width:720px){.wrap{width:calc(100% - 32px)}header{height:60px}nav{display:none}.hero{padding:82px 0 72px}.hero h1{font-size:clamp(48px,13vw,74px)}.lead{font-size:14px}.section{padding:62px 0}.section-head{display:block}.section-head p{margin-top:15px}.experience{grid-template-columns:1fr;gap:20px;min-height:0}.demo{height:290px;padding:14px}.how{grid-template-columns:1fr;gap:24px}.downloads{grid-template-columns:1fr;gap:30px}footer{flex-direction:column}.keys{gap:4px}.key{height:34px;font-size:10px}.pad-demo{gap:14px}.face{grid-template-columns:repeat(2,42px);gap:8px}.face button{width:42px;height:42px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
-</style></head><body>
-<header class="wrap"><a class="brand" href="/" aria-label="CURSORH home"><img src="/cursorh-logo-white.svg" alt=""><span>CURSORH</span></a><nav><a href="#experience">Experience</a><a href="#how">How it works</a><a href="#downloads">Downloads</a></nav><a class="btn" href="#downloads">Get CURSORH</a></header>
-<main><section class="wrap hero"><div class="eyebrow">Your computer, from your phone</div><h1>Control your computer.<br><span>From your phone.</span></h1><p class="lead">CURSORH turns your Android phone into a responsive mouse, a full keyboard and a game controller. Connect once, then switch naturally between the controls you need.</p><div class="hero-actions"><a class="btn" href="#downloads">Download CURSORH</a><a class="btn secondary" href="#experience">Try the controls</a></div></section>
-<section class="section" id="experience"><div class="wrap"><div class="section-head"><div><div class="kicker">Interactive experience</div><h2>Feel the controls.</h2></div><p>Explore the same three control surfaces available in the mobile app. These previews respond to your touch or mouse so you can understand how each one behaves before installing.</p></div>
-<div class="tabs" role="tablist" aria-label="Control preview"><button class="tab" role="tab" aria-selected="true" data-mode="mouse">Mouse</button><button class="tab" role="tab" aria-selected="false" data-mode="keyboard">Keyboard</button><button class="tab" role="tab" aria-selected="false" data-mode="gamepad">Gamepad</button></div>
-<div class="experience"><div class="experience-copy"><div class="kicker" id="modeLabel">POINTER CONTROL</div><h3 id="modeTitle">Move naturally.</h3><p id="modeText">Drag across the touch surface to move the on-screen pointer. Tap to click. The mobile app sends these movements to your paired computer in real time.</p><div class="hint" id="modeHint">DRAG TO MOVE THE POINTER</div></div>
-<div class="demo" id="demoMouse"><div class="touchpad" id="touchpad"><span class="pointer" id="pointer"></span></div></div><div class="demo" id="demoKeyboard" hidden><div class="keyboard-demo"><div class="typed" id="typed">Your text will appear here.</div><div class="keys" id="keys"></div><button class="key space" id="spaceKey">SPACE</button></div></div><div class="demo" id="demoGamepad" hidden><div class="pad-demo"><div class="stick" id="stick"><span class="knob" id="knob"></span></div><div class="face"><button>A</button><button>B</button><button>X</button><button>Y</button></div></div></div></div></div></section>
-<section class="section" id="how"><div class="wrap"><div class="section-head"><div><div class="kicker">Getting started</div><h2>Connect. Then control.</h2></div><p>CURSORH uses a phone app and a desktop companion. The desktop companion receives your phone's commands and passes supported mouse, keyboard and controller input to the computer.</p></div><div class="how"><article><b>01 / COMPUTER</b><h3>Install the desktop companion</h3><p>Download the desktop engine for your operating system and open it on the computer you want to control. Keep it running while you use CURSORH. It starts the local receiver and displays the pairing details needed by your phone.</p></article><article><b>02 / ANDROID</b><h3>Install and pair your phone</h3><p>Install the CURSORH APK. Connect your phone and computer to the same local network, open Connect in the app, discover the receiver or enter its six-digit pairing PIN, then approve the pairing. Your saved computer can reconnect later.</p></article><article><b>03 / CONTROL</b><h3>Choose the surface you need</h3><p>Open Keyboard to type and use shortcuts, Mouse for pointer movement and scrolling, or Control for the gamepad, media keys, presentation controls and numpad. Keep the desktop companion open and connected for live input.</p></article></div></div></section>
-<section class="section" id="downloads"><div class="wrap"><div class="section-head"><div><div class="kicker">Downloads</div><h2>Get CURSORH.</h2></div><p>Install both parts to use your phone as a controller: the desktop companion on your computer and the Android app on your phone.</p></div><div class="downloads"><article class="download"><div class="kicker">DESKTOP COMPANION</div><h3>Download for Desktop</h3><p>One desktop download. Choose the version that matches your computer after opening the download page.</p><a class="btn secondary" href="/download/desktop">Download for Desktop</a></article><article class="download"><div class="kicker">ANDROID APP</div><h3>Download APK</h3><p>Install the CURSORH Android controller. Android will ask you to approve installation; open the downloaded APK and follow the system prompt.</p><a class="btn" href="/download/android">Download APK</a></article></div></div></section></main>
-<footer class="wrap"><span><strong>CURSORH</strong> · Your phone, in control.</span><span>© 2026 CURSORH · <a href="https://github.com/dmaximboi/cursorh">Source</a></span></footer>
+:root {
+  color-scheme: dark;
+  --bg: #06080c;
+  --bg-elevated: #0c1018;
+  --bg-panel: #10151f;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --text: #f3f6fb;
+  --muted: #93a0b2;
+  --subtle: #667387;
+  --blue: #2878f0;
+  --blue-bright: #589dff;
+  --blue-soft: #88b8ff;
+  --max: 1180px;
+  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse 75% 48% at 72% 8%, rgba(40, 120, 240, 0.16), transparent 62%),
+    radial-gradient(ellipse 55% 40% at 15% 42%, rgba(40, 120, 240, 0.08), transparent 65%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+
+.wrap { width: min(var(--max), calc(100% - 48px)); margin-inline: auto; }
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(6, 8, 12, 0.8);
+  backdrop-filter: blur(20px);
+}
+.topbar-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.brand img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  background: #040507;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  padding: 4px;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.nav a {
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+.nav a:hover { color: #fff; }
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+.btn:hover { background: var(--blue-bright); transform: translateY(-1px); }
+.btn.sm { min-height: 38px; padding: 0 16px; font-size: 12px; }
+.btn.ghost {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.btn.ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+/* Hero */
+.hero {
+  padding: 56px 0 68px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 40px;
+  align-items: center;
+  min-height: calc(100svh - 68px);
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue-soft);
+}
+.hero h1 {
+  margin: 18px 0 20px;
+  font-size: clamp(46px, 6.2vw, 76px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.hero h1 span {
+  background: linear-gradient(120deg, #b6d4ff 0%, #4b94ff 52%, #2878f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lead {
+  max-width: 500px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.mode-switch {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+}
+.mode-switch-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+.mode-btn {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+.mode-btn:hover { color: #fff; }
+.mode-btn[aria-pressed="true"] { color: #fff; }
+.mode-btn[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--blue);
+  box-shadow: 0 0 10px rgba(40, 120, 240, 0.7);
+}
+
+/* 3D Stage */
+.stage-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stage-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 360px;
+  max-height: 560px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, rgba(40, 120, 240, 0.17), rgba(10, 14, 22, 0.92) 72%),
+    linear-gradient(160deg, #0d131d 0%, #070a0f 100%);
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+#heroCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+#heroCanvas:active { cursor: grabbing; }
+.stage-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 28px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(40, 120, 240, 0.14), transparent 70%);
+}
+.stage-fallback[hidden] { display: none; }
+.fallback-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+}
+.fallback-phone {
+  width: 96px;
+  height: 176px;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(160deg, #162030, #090c12);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 22px 42px rgba(0, 0, 0, 0.65);
+}
+.fallback-monitor {
+  width: 220px;
+  height: 138px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(155deg, #121c2c, #080b10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--blue-soft);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.72);
+}
+.stage-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  padding: 0 4px;
+}
+
+/* Sections */
+.section {
+  padding: 88px 0;
+  border-top: 1px solid var(--line);
+}
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+  margin-bottom: 34px;
+}
+.section-head h2 {
+  margin: 12px 0 0;
+  font-size: clamp(32px, 4.6vw, 52px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.section-head p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* Playground Tabs */
+.tabs {
+  display: flex;
+  gap: 28px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 28px;
+}
+.tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 13px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+.tab:hover { color: #fff; }
+.tab[aria-selected="true"] { color: #fff; }
+.tab[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--blue);
+}
+
+.playground {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: 48px;
+  align-items: center;
+}
+.playground-copy h3 {
+  margin: 12px 0 12px;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.playground-copy p {
+  margin: 0;
+  max-width: 390px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.78;
+}
+.readout {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--blue-soft);
+  letter-spacing: 0.06em;
+}
+
+.demo {
+  min-height: 360px;
+  border-radius: 20px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(155deg, #101622 0%, #090c12 100%);
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.demo[hidden] { display: none; }
+
+/* Trackpad demo */
+.touchpad {
+  width: 100%;
+  height: 310px;
+  border-radius: 14px;
+  border: 1px solid rgba(136, 184, 255, 0.2);
+  background:
+    radial-gradient(rgba(136, 184, 255, 0.14) 1px, transparent 1px) 0 0 / 20px 20px,
+    radial-gradient(ellipse at center, #142238 0%, #0a0f17 76%);
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  overflow: hidden;
+}
+.pointer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #9cc5ff;
+  border-radius: 50%;
+  background: rgba(40, 120, 240, 0.22);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 24px rgba(40, 120, 240, 0.85);
+  pointer-events: none;
+}
+.touchpad-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+}
+
+/* Keyboard demo */
+.keyboard-demo {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.typed-row {
+  display: flex;
+  gap: 8px;
+}
+.typed {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #070a0f;
+  padding: 12px 14px;
+  color: #cfe3ff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.kb-clear {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141a24;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+.kb-clear:hover { color: #fff; border-color: var(--blue); }
+.keys {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.key {
+  height: 42px;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #212938 0%, #141923 100%);
+  color: #edf3fb;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #07090d, inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+.key:hover { border-color: rgba(136, 184, 255, 0.35); }
+.key:active, .key.active {
+  transform: translateY(3px);
+  box-shadow: none;
+  background: var(--blue);
+  border-color: #88b8ff;
+}
+.key-bottom {
+  display: grid;
+  grid-template-columns: 1fr 4fr 1.4fr;
+  gap: 6px;
+}
+
+/* Sculpted Gamepad demo */
+.pad-shell {
+  width: 100%;
+  max-width: 600px;
+}
+.pad-shoulders {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 16px;
+  padding: 0 28px;
+  margin-bottom: -8px;
+}
+.pad-bumper-pair { display: flex; gap: 6px; }
+.pad-bumper {
+  flex: 1;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: linear-gradient(180deg, #3f4756 0%, #191e27 100%);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  border-radius: 14px 14px 4px 4px;
+  cursor: pointer;
+}
+.pad-bumper.down, .pad-bumper:active {
+  background: linear-gradient(180deg, #5298ff 0%, #2878f0 100%);
+  color: #fff;
+}
+.pad-body {
+  position: relative;
+  border-radius: 56px 56px 44px 44px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(ellipse 90% 70% at 50% 16%, #454e5d 0%, #232831 46%, #11141a 88%);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7), inset 0 2px 3px rgba(255, 255, 255, 0.25), inset 0 -10px 24px rgba(0, 0, 0, 0.86);
+  padding: 28px 34px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 18px;
+}
+.stick {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: radial-gradient(circle at 50% 38%, #2a303b 0%, #101318 68%, #06080b 100%);
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.92), 0 2px 4px rgba(255, 255, 255, 0.08);
+  position: relative;
+  touch-action: none;
+  cursor: grab;
+}
+.stick:active { cursor: grabbing; }
+.knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 50% 28%, #3c424e 0%, #1c2027 56%, #0d0f14 100%);
+  border: 1px solid rgba(0, 0, 0, 0.85);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.88), inset 0 2px 4px rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.4);
+  pointer-events: none;
+}
+.pad-left-col { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.pad-right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.pad-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.pad-home {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: radial-gradient(circle at 50% 25%, #3a4250 0%, #171b22 68%, #090b0f 100%);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.9), 0 4px 10px rgba(0, 0, 0, 0.85);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pad-home img { width: 24px; height: 24px; object-fit: contain; }
+.pad-home.down, .pad-home:active {
+  background: radial-gradient(circle at 50% 35%, #5599ff 0%, #2878f0 70%, #123d8a 100%);
+  box-shadow: 0 0 24px rgba(40, 120, 240, 0.85);
+}
+.pad-dpad {
+  width: 78px;
+  height: 78px;
+  margin-left: 56px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 50% 42%, #29303c 0%, #13171f 74%);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.92);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 5px;
+}
+.pad-dpad button {
+  border: 0;
+  background: #2f3643;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 9px;
+  cursor: pointer;
+}
+.pad-dpad button.down, .pad-dpad button:active { background: var(--blue); color: #fff; }
+.pad-dpad .u { grid-column: 2; grid-row: 1; border-radius: 5px 5px 0 0; }
+.pad-dpad .l { grid-column: 1; grid-row: 2; border-radius: 5px 0 0 5px; }
+.pad-dpad .c { grid-column: 2; grid-row: 2; background: #1e232c; pointer-events: none; }
+.pad-dpad .r { grid-column: 3; grid-row: 2; border-radius: 0 5px 5px 0; }
+.pad-dpad .d { grid-column: 2; grid-row: 3; border-radius: 0 0 5px 5px; }
+.abxy {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+}
+.abxy button {
+  position: relative;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.72), inset 0 2px 5px rgba(255, 255, 255, 0.55);
+  transition: transform 0.08s ease;
+}
+.abxy button:active, .abxy button.down { transform: scale(0.92); filter: brightness(1.18); }
+.abxy .y { grid-column: 2; grid-row: 1; background: radial-gradient(circle at 36% 26%, #fff4a6, #facc15 36%, #b45309); color: #422006; }
+.abxy .x { grid-column: 1; grid-row: 2; background: radial-gradient(circle at 36% 26%, #bae6fd, #2878f0 40%, #1e40af); color: #0a1d4a; }
+.abxy .b { grid-column: 3; grid-row: 2; background: radial-gradient(circle at 36% 26%, #fecaca, #ef4444 38%, #991b1b); color: #3b0707; }
+.abxy .a { grid-column: 2; grid-row: 3; background: radial-gradient(circle at 36% 26%, #bbf7d0, #22c55e 40%, #166534); color: #052e16; }
+
+/* How it works */
+.how {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+}
+.how article {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 22px;
+}
+.how-step {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--blue-soft);
+  letter-spacing: 0.14em;
+}
+.how h3 {
+  margin: 14px 0 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.how p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* Downloads */
+.downloads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+}
+.download {
+  border-top: 1px solid var(--line-strong);
+  padding-top: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.download h3 {
+  margin: 12px 0 10px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.download p {
+  margin: 0 0 22px;
+  max-width: 440px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.download-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--subtle);
+  margin-top: 12px;
+}
+
+/* Footer */
+footer {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 42px;
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  color: var(--subtle);
+  font-size: 12px;
+}
+.footer-inner strong { color: var(--text); }
+.footer-links { display: flex; gap: 20px; }
+.footer-links a:hover { color: #fff; }
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    padding: 44px 0 60px;
+    gap: 32px;
+  }
+  .playground { grid-template-columns: 1fr; gap: 28px; }
+  .section-head { flex-direction: column; align-items: flex-start; gap: 14px; }
+}
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 32px); }
+  .topbar { height: 60px; }
+  .nav { display: none; }
+  .hero h1 { font-size: clamp(40px, 12vw, 60px); }
+  .stage-frame { aspect-ratio: 1 / 0.92; min-height: 290px; }
+  .section { padding: 62px 0; }
+  .how { grid-template-columns: 1fr; gap: 26px; }
+  .downloads { grid-template-columns: 1fr; gap: 36px; }
+  .demo { padding: 14px; min-height: 290px; }
+  .touchpad { height: 260px; }
+  .keys { gap: 4px; }
+  .key { height: 36px; font-size: 11px; }
+  .pad-body { padding: 18px 14px; gap: 10px; border-radius: 32px; }
+  .pad-shoulders { padding: 0 14px; }
+  .stick { width: 72px; height: 72px; }
+  .knob { width: 44px; height: 44px; }
+  .pad-dpad { width: 64px; height: 64px; margin-left: 0; margin-top: 0; }
+  .abxy { width: 92px; height: 92px; }
+  .pad-home { width: 42px; height: 42px; }
+  .footer-inner { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/" aria-label="CURSORH home">
+      <img src="/cursorh-logo-white.svg" alt="">
+      <span>CURSORH</span>
+    </a>
+    <nav class="nav" aria-label="Primary navigation">
+      <a href="#showcase">Showcase</a>
+      <a href="#controls">Controls</a>
+      <a href="#how">How it works</a>
+      <a href="#downloads">Downloads</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn sm" href="#downloads">Get CURSORH</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero" id="showcase">
+    <div>
+      <div class="eyebrow">Phone-to-PC input system</div>
+      <h1>Your phone,<br><span>in control.</span></h1>
+      <p class="lead">Turn your Android phone into a low-latency wireless mouse, full mechanical-style keyboard, and ergonomic gamepad for Windows, macOS, and Linux.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#downloads">Download CURSORH</a>
+        <a class="btn ghost" href="#controls">Try the controls</a>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Preview mode">
+        <span class="mode-switch-label">Live preview</span>
+        <button class="mode-btn" type="button" data-scene-mode="mouse" aria-pressed="true">Mouse</button>
+        <button class="mode-btn" type="button" data-scene-mode="keyboard" aria-pressed="false">Keyboard</button>
+        <button class="mode-btn" type="button" data-scene-mode="gamepad" aria-pressed="false">Gamepad</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage-frame">
+        <canvas id="heroCanvas" aria-label="Interactive 3D view of CURSORH phone controlling a desktop computer"></canvas>
+        <div class="stage-fallback" id="stageFallback" hidden>
+          <div class="fallback-scene">
+            <div class="fallback-phone">
+              <img src="/cursorh-logo-white.svg" alt="CURSORH" width="40" height="40">
+            </div>
+            <div class="fallback-monitor" id="fallbackLabel">CURSORH · MOUSE</div>
+          </div>
+          <div class="eyebrow">Wireless local pairing over Wi-Fi</div>
+        </div>
+      </div>
+      <div class="stage-caption">
+        <span id="stageModeLabel">Mode: Mouse &amp; Trackpad</span>
+        <span>Drag to orbit</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="controls">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Interactive controls</div>
+          <h2>Feel every surface.</h2>
+        </div>
+        <p>Test the three core input decks directly in your browser. Switching surfaces updates both the interactive playground below and the 3D scene above.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Control preview">
+        <button class="tab" type="button" role="tab" aria-selected="true" data-mode="mouse">Mouse</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-mode="keyboard">Keyboard</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-mode="gamepad">Gamepad</button>
+      </div>
+
+      <div class="playground">
+        <div class="playground-copy">
+          <div class="eyebrow" id="modeLabel">POINTER CONTROL</div>
+          <h3 id="modeTitle">Move naturally.</h3>
+          <p id="modeText">Drag across the precision micro-dot trackpad to steer your desktop pointer. In the Android app, tap, right-click, scroll, or switch to air-mouse motion tracking.</p>
+          <div class="readout" id="modeReadout">X: 50% · Y: 50%</div>
+        </div>
+
+        <div class="demo" id="demoMouse">
+          <div class="touchpad" id="touchpad">
+            <span class="pointer" id="pointer"></span>
+            <div class="touchpad-hint">
+              <span>DRAG TO TRACK</span>
+              <span>TAP TO CLICK</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo" id="demoKeyboard" hidden>
+          <div class="keyboard-demo">
+            <div class="typed-row">
+              <div class="typed" id="typed">Type on the keys below…</div>
+              <button class="kb-clear" type="button" id="kbClear">Clear</button>
+            </div>
+            <div class="keys" id="keys"></div>
+            <div class="key-bottom">
+              <button class="key" type="button" id="bkspKey">Bksp</button>
+              <button class="key" type="button" id="spaceKey">SPACE</button>
+              <button class="key" type="button" id="enterKey">Enter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo" id="demoGamepad" hidden>
+          <div class="pad-shell">
+            <div class="pad-shoulders">
+              <div class="pad-bumper-pair">
+                <button class="pad-bumper" type="button" data-pad="LT">LT</button>
+                <button class="pad-bumper" type="button" data-pad="LB">LB</button>
+              </div>
+              <div></div>
+              <div class="pad-bumper-pair">
+                <button class="pad-bumper" type="button" data-pad="RB">RB</button>
+                <button class="pad-bumper" type="button" data-pad="RT">RT</button>
+              </div>
+            </div>
+            <div class="pad-body">
+              <div class="pad-left-col">
+                <div class="stick" id="stick">
+                  <span class="knob" id="knob">L</span>
+                </div>
+                <div class="pad-dpad">
+                  <button class="u" type="button" data-pad="D-Up" aria-label="D-Pad Up">▲</button>
+                  <button class="l" type="button" data-pad="D-Left" aria-label="D-Pad Left">◄</button>
+                  <span class="c"></span>
+                  <button class="r" type="button" data-pad="D-Right" aria-label="D-Pad Right">►</button>
+                  <button class="d" type="button" data-pad="D-Down" aria-label="D-Pad Down">▼</button>
+                </div>
+              </div>
+              <div class="pad-center">
+                <button class="pad-home" type="button" data-pad="HOME" aria-label="Home">
+                  <img src="/cursorh-logo-white.svg" alt="">
+                </button>
+              </div>
+              <div class="pad-right-col">
+                <div class="abxy">
+                  <button class="y" type="button" data-pad="Y">Y</button>
+                  <button class="x" type="button" data-pad="X">X</button>
+                  <button class="b" type="button" data-pad="B">B</button>
+                  <button class="a" type="button" data-pad="A">A</button>
+                </div>
+                <div class="stick" id="rstick">
+                  <span class="knob" id="rknob">R</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Simple setup</div>
+          <h2>Pair once. Control anywhere.</h2>
+        </div>
+        <p>Everything runs directly on your local Wi-Fi network — no cloud relay required for cursor, key, or gamepad input.</p>
+      </div>
+      <div class="how">
+        <article>
+          <div class="how-step">01 / COMPUTER</div>
+          <h3>Run the desktop engine</h3>
+          <p>Download the companion for Windows, macOS, or Linux. When launched, it opens a clean local pairing dashboard with your QR code, 6-digit PIN, and reachable LAN addresses.</p>
+        </article>
+        <article>
+          <div class="how-step">02 / ANDROID</div>
+          <h3>Scan or enter the PIN</h3>
+          <p>Keep your phone and computer on the same Wi-Fi network. Open Connect inside the CURSORH app, point your camera at the QR code, or type the host address and 6-digit PIN.</p>
+        </article>
+        <article>
+          <div class="how-step">03 / INPUT</div>
+          <h3>Switch surfaces instantly</h3>
+          <p>Move between the precision trackpad, air mouse, full keyboard, ergonomic gamepad, presentation remote, macro pad, and programmable deck with live tactile response.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="downloads">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Downloads</div>
+          <h2>Get CURSORH.</h2>
+        </div>
+        <p>Install the desktop engine on your computer and the APK on your Android phone to connect.</p>
+      </div>
+      <div class="downloads">
+        <article class="download">
+          <div class="eyebrow">DESKTOP COMPANION</div>
+          <h3>Download for Desktop</h3>
+          <p>Native engine builds for Windows, macOS, and Linux with the built-in local QR &amp; PIN pairing dashboard.</p>
+          <a class="btn ghost" href="/download/desktop">Choose your OS</a>
+          <div class="download-meta">Windows 10/11 · macOS · Linux (64-bit)</div>
+        </article>
+        <article class="download">
+          <div class="eyebrow">ANDROID APP</div>
+          <h3>Download APK</h3>
+          <p>Install the CURSORH controller app on your Android phone. Same logo, unified dark hardware interface, portrait-native controls.</p>
+          <a class="btn" href="/download/android">Download Android APK</a>
+          <div class="download-meta">Android APK · v1.0.5</div>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span><strong>CURSORH</strong> · Your phone, in control.</span>
+    <div class="footer-links">
+      <a href="/download/desktop">Desktop</a>
+      <a href="/download/android">Android APK</a>
+      <a href="https://github.com/dmaximboi/cursorh">GitHub</a>
+    </div>
+  </div>
+</footer>
+
 <script>
-(()=>{const tabs=[...document.querySelectorAll('.tab')],panels={mouse:document.getElementById('demoMouse'),keyboard:document.getElementById('demoKeyboard'),gamepad:document.getElementById('demoGamepad')};const copy={mouse:['POINTER CONTROL','Move naturally.','Drag across the touch surface to move the on-screen pointer. Tap to click. The mobile app sends these movements to your paired computer in real time.','DRAG TO MOVE THE POINTER'],keyboard:['TEXT INPUT','Type with a full keyboard.','Tap the keys to build a message in this preview. In the app, key presses are sent to your connected computer, including modifiers, shortcuts and cursor navigation.','TAP A KEY TO TYPE'],gamepad:['GAME CONTROL','Play with touch controls.','Move the analogue stick and press the face buttons. In the app, the controls send live gamepad input to the desktop companion.','MOVE THE STICK OR PRESS A BUTTON']};tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>x.setAttribute('aria-selected',String(x===t)));Object.entries(panels).forEach(([k,p])=>p.hidden=k!==t.dataset.mode);const c=copy[t.dataset.mode];['modeLabel','modeTitle','modeText','modeHint'].forEach((id,i)=>document.getElementById(id).textContent=c[i])}));
-const pad=document.getElementById('touchpad'),pointer=document.getElementById('pointer');const move=e=>{const r=pad.getBoundingClientRect();pointer.style.left=Math.max(1,Math.min(99,(e.clientX-r.left)/r.width*100))+'%';pointer.style.top=Math.max(1,Math.min(99,(e.clientY-r.top)/r.height*100))+'%'};pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);move(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)move(e)});
-let value='';const typed=document.getElementById('typed'),keys=document.getElementById('keys');const render=()=>typed.textContent=value||'Your text will appear here.';['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach(row=>[...row].forEach(ch=>{const b=document.createElement('button');b.className='key';b.textContent=ch;b.addEventListener('click',()=>{value+=ch.toLowerCase();render()});keys.appendChild(b)}));document.getElementById('spaceKey').addEventListener('click',()=>{value+=' ';render()});
-const stick=document.getElementById('stick'),knob=document.getElementById('knob');const reset=()=>knob.style.transform='translate(-50%,-50%)';stick.addEventListener('pointerdown',e=>stick.setPointerCapture(e.pointerId));stick.addEventListener('pointermove',e=>{if(!e.buttons)return;const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,max=r.width*.27,len=Math.hypot(dx,dy)||1,x=dx/len*Math.min(max,len),y=dy/len*Math.min(max,len);knob.style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))'});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>stick.addEventListener(ev,reset));document.querySelectorAll('.face button').forEach(b=>{b.addEventListener('pointerdown',()=>b.classList.add('down'));['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('down')))});
+(() => {
+  const MODE_META = {
+    mouse: {
+      stage: 'Mode: Mouse & Trackpad',
+      kicker: 'POINTER CONTROL',
+      title: 'Move naturally.',
+      text: 'Drag across the precision micro-dot trackpad to steer your desktop pointer. In the Android app, tap, right-click, scroll, or switch to air-mouse motion tracking.',
+      readout: 'X: 50% · Y: 50%',
+    },
+    keyboard: {
+      stage: 'Mode: Full Keyboard',
+      kicker: 'TEXT INPUT',
+      title: 'Type without compromise.',
+      text: 'Tap keys in the preview or type on your keyboard. In the app, send modifiers, safe shortcuts, Unicode text, function keys, and cursor navigation directly to your computer.',
+      readout: 'Ready for input',
+    },
+    gamepad: {
+      stage: 'Mode: Sculpted Gamepad',
+      kicker: 'GAME CONTROL',
+      title: 'Grip and play.',
+      text: 'Move the concave analog sticks and press the jewel ABXY buttons. In the app, the upright ergonomic gamepad sends live triggers, bumpers, D-Pad, and twin-stick axes.',
+      readout: 'Stick: 0.00, 0.00 · Press a button',
+    },
+  };
+
+  let currentMode = 'mouse';
+  const tabs = [...document.querySelectorAll('.tab')];
+  const modeBtns = [...document.querySelectorAll('[data-scene-mode]')];
+  const panels = {
+    mouse: document.getElementById('demoMouse'),
+    keyboard: document.getElementById('demoKeyboard'),
+    gamepad: document.getElementById('demoGamepad'),
+  };
+  const stageModeLabel = document.getElementById('stageModeLabel');
+  const fallbackLabel = document.getElementById('fallbackLabel');
+  const readoutEl = document.getElementById('modeReadout');
+
+  function setMode(mode) {
+    if (!MODE_META[mode]) return;
+    currentMode = mode;
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
+    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sceneMode === mode)));
+    Object.entries(panels).forEach(([k, p]) => { p.hidden = k !== mode; });
+    const meta = MODE_META[mode];
+    stageModeLabel.textContent = meta.stage;
+    if (fallbackLabel) fallbackLabel.textContent = 'CURSORH · ' + mode.toUpperCase();
+    document.getElementById('modeLabel').textContent = meta.kicker;
+    document.getElementById('modeTitle').textContent = meta.title;
+    document.getElementById('modeText').textContent = meta.text;
+    readoutEl.textContent = meta.readout;
+    window.dispatchEvent(new CustomEvent('cursorh-mode-change', { detail: { mode } }));
+  }
+
+  tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode)));
+  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.sceneMode)));
+
+  // Mouse trackpad demo
+  const pad = document.getElementById('touchpad');
+  const pointer = document.getElementById('pointer');
+  const movePointer = (e) => {
+    const r = pad.getBoundingClientRect();
+    const px = Math.max(2, Math.min(98, ((e.clientX - r.left) / r.width) * 100));
+    const py = Math.max(2, Math.min(98, ((e.clientY - r.top) / r.height) * 100));
+    pointer.style.left = px + '%';
+    pointer.style.top = py + '%';
+    if (currentMode === 'mouse') {
+      readoutEl.textContent = `X: ${Math.round(px)}% · Y: ${Math.round(py)}%`;
+    }
+    window.dispatchEvent(new CustomEvent('cursorh-pointer-norm', { detail: { x: px / 100, y: py / 100 } }));
+  };
+  pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); movePointer(e); });
+  pad.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') movePointer(e); });
+
+  // Keyboard demo
+  let typedVal = '';
+  const typedEl = document.getElementById('typed');
+  const keysEl = document.getElementById('keys');
+  const renderTyped = () => {
+    typedEl.textContent = typedVal || 'Type on the keys below…';
+    if (currentMode === 'keyboard') {
+      readoutEl.textContent = `${typedVal.length} characters`;
+    }
+  };
+  ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((row) => {
+    [...row].forEach((ch) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key';
+      b.textContent = ch;
+      b.addEventListener('click', () => {
+        typedVal = (typedVal + ch.toLowerCase()).slice(-80);
+        renderTyped();
+      });
+      keysEl.appendChild(b);
+    });
+  });
+  document.getElementById('spaceKey').addEventListener('click', () => { typedVal = (typedVal + ' ').slice(-80); renderTyped(); });
+  document.getElementById('bkspKey').addEventListener('click', () => { typedVal = typedVal.slice(0, -1); renderTyped(); });
+  document.getElementById('enterKey').addEventListener('click', () => { typedVal = (typedVal + ' ↵ ').slice(-80); renderTyped(); });
+  document.getElementById('kbClear').addEventListener('click', () => { typedVal = ''; renderTyped(); });
+
+  // Gamepad analog sticks + buttons
+  function bindStick(stickId, knobId, label) {
+    const stick = document.getElementById(stickId);
+    const knob = document.getElementById(knobId);
+    const reset = () => {
+      knob.style.transform = 'translate(-50%, -50%)';
+      if (currentMode === 'gamepad') readoutEl.textContent = `${label} stick: 0.00, 0.00`;
+    };
+    const update = (e) => {
+      const r = stick.getBoundingClientRect();
+      const dx = e.clientX - r.left - r.width / 2;
+      const dy = e.clientY - r.top - r.height / 2;
+      const max = r.width * 0.28;
+      const len = Math.hypot(dx, dy) || 1;
+      const clamped = Math.min(max, len);
+      const x = (dx / len) * clamped;
+      const y = (dy / len) * clamped;
+      knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+      if (currentMode === 'gamepad') {
+        readoutEl.textContent = `${label} stick: ${(x / max).toFixed(2)}, ${(y / max).toFixed(2)}`;
+      }
+    };
+    stick.addEventListener('pointerdown', (e) => { stick.setPointerCapture(e.pointerId); update(e); });
+    stick.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') update(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => stick.addEventListener(ev, reset));
+  }
+  bindStick('stick', 'knob', 'L');
+  bindStick('rstick', 'rknob', 'R');
+
+  document.querySelectorAll('[data-pad]').forEach((btn) => {
+    btn.addEventListener('pointerdown', () => {
+      btn.classList.add('down');
+      if (currentMode === 'gamepad') readoutEl.textContent = `Pressed: ${btn.dataset.pad}`;
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+      btn.addEventListener(ev, () => btn.classList.remove('down'));
+    });
+  });
 })();
-</script></body></html>
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('heroCanvas');
+const fallback = document.getElementById('stageFallback');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function showFallback() {
+  canvas.style.display = 'none';
+  fallback.hidden = false;
+}
+
+if (!canvas || reducedMotion) {
+  showFallback();
+} else {
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch {
+    showFallback();
+  }
+
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 100);
+    camera.position.set(0.15, 1.5, 9.8);
+
+    // Three-point studio lighting
+    scene.add(new THREE.AmbientLight(0xc8daf6, 0.55));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(5, 7, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x2878f0, 2.6);
+    rimLight.position.set(-5, 3, -4);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight(0x529bff, 1.4, 14);
+    fillLight.position.set(0, -1.5, 4);
+    scene.add(fillLight);
+
+    const rig = new THREE.Group();
+    rig.position.set(0.05, 0.1, 0);
+    scene.add(rig);
+
+    // Subtle spatial floor grid
+    const grid = new THREE.GridHelper(16, 20, 0x2878f0, 0x182334);
+    grid.position.y = -1.78;
+    grid.material.opacity = 0.28;
+    grid.material.transparent = true;
+    rig.add(grid);
+
+    // Live canvas textures
+    let activeMode = 'mouse';
+    let normX = 0.5;
+    let normY = 0.5;
+
+    const monCanvas = document.createElement('canvas');
+    monCanvas.width = 640;
+    monCanvas.height = 400;
+    const monCtx = monCanvas.getContext('2d');
+    const monTex = new THREE.CanvasTexture(monCanvas);
+    monTex.colorSpace = THREE.SRGBColorSpace;
+
+    const phCanvas = document.createElement('canvas');
+    phCanvas.width = 256;
+    phCanvas.height = 512;
+    const phCtx = phCanvas.getContext('2d');
+    const phTex = new THREE.CanvasTexture(phCanvas);
+    phTex.colorSpace = THREE.SRGBColorSpace;
+
+    function drawScreens(t) {
+      // Desktop monitor screen
+      const w = monCanvas.width, h = monCanvas.height;
+      const bg = monCtx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#0d1524');
+      bg.addColorStop(1, '#070a10');
+      monCtx.fillStyle = bg;
+      monCtx.fillRect(0, 0, w, h);
+
+      // Subtle window chrome
+      monCtx.fillStyle = 'rgba(255,255,255,0.04)';
+      monCtx.fillRect(42, 46, 556, 308);
+      monCtx.strokeStyle = 'rgba(136,184,255,0.22)';
+      monCtx.lineWidth = 2;
+      monCtx.strokeRect(42, 46, 556, 308);
+      monCtx.fillStyle = 'rgba(255,255,255,0.07)';
+      monCtx.fillRect(42, 46, 556, 32);
+
+      // Top bar label
+      monCtx.fillStyle = '#88b8ff';
+      monCtx.font = '600 14px monospace';
+      monCtx.fillText('CURSORH DESKTOP · ' + activeMode.toUpperCase(), 62, 67);
+
+      if (activeMode === 'mouse') {
+        const cx = 90 + (normX * 440 + Math.sin(t * 0.9) * 32);
+        const cy = 105 + (normY * 200 + Math.cos(t * 1.1) * 18);
+        monCtx.strokeStyle = 'rgba(40,120,240,0.3)';
+        for (let gx = 90; gx <= 550; gx += 46) {
+          monCtx.beginPath(); monCtx.moveTo(gx, 96); monCtx.lineTo(gx, 326); monCtx.stroke();
+        }
+        monCtx.fillStyle = 'rgba(40,120,240,0.22)';
+        monCtx.beginPath(); monCtx.arc(cx, cy, 26, 0, Math.PI * 2); monCtx.fill();
+        monCtx.fillStyle = '#ffffff';
+        monCtx.beginPath(); monCtx.moveTo(cx, cy); monCtx.lineTo(cx + 22, cy + 16); monCtx.lineTo(cx + 9, cy + 19); monCtx.lineTo(cx + 4, cy + 31); monCtx.closePath(); monCtx.fill();
+      } else if (activeMode === 'keyboard') {
+        monCtx.fillStyle = '#dbeafe';
+        monCtx.font = '500 22px monospace';
+        const msg = 'Wireless keystrokes →';
+        const count = Math.floor((t * 4) % (msg.length + 6));
+        monCtx.fillText(msg.slice(0, count) + (Math.sin(t * 6) > 0 ? '|' : ''), 82, 175);
+        monCtx.fillStyle = '#64748b';
+        monCtx.font = '400 14px monospace';
+        monCtx.fillText('Modifiers · Shortcuts · Unicode text', 82, 224);
+      } else {
+        const ox = 320 + Math.sin(t * 1.5) * 90;
+        const oy = 210 + Math.cos(t * 2.1) * 44;
+        monCtx.strokeStyle = 'rgba(40,120,240,0.55)';
+        monCtx.lineWidth = 3;
+        monCtx.beginPath(); monCtx.arc(ox, oy, 42, 0, Math.PI * 2); monCtx.stroke();
+        monCtx.beginPath(); monCtx.moveTo(ox - 56, oy); monCtx.lineTo(ox + 56, oy); monCtx.moveTo(ox, oy - 56); monCtx.lineTo(ox, oy + 56); monCtx.stroke();
+        monCtx.fillStyle = '#22c55e'; monCtx.beginPath(); monCtx.arc(520, 290, 10, 0, Math.PI * 2); monCtx.fill();
+        monCtx.fillStyle = '#ef4444'; monCtx.beginPath(); monCtx.arc(548, 270, 10, 0, Math.PI * 2); monCtx.fill();
+      }
+      monTex.needsUpdate = true;
+
+      // Phone screen
+      const pw = phCanvas.width, ph = phCanvas.height;
+      const pbg = phCtx.createLinearGradient(0, 0, 0, ph);
+      pbg.addColorStop(0, '#0f1726');
+      pbg.addColorStop(1, '#07090e');
+      phCtx.fillStyle = pbg;
+      phCtx.fillRect(0, 0, pw, ph);
+
+      phCtx.fillStyle = '#f3f6fb';
+      phCtx.font = '700 16px sans-serif';
+      phCtx.fillText('CURSORH', 24, 42);
+      phCtx.fillStyle = '#88b8ff';
+      phCtx.font = '500 11px monospace';
+      phCtx.fillText('LIVE · ' + activeMode.toUpperCase(), 24, 62);
+
+      if (activeMode === 'mouse') {
+        phCtx.fillStyle = 'rgba(255,255,255,0.04)';
+        phCtx.fillRect(20, 96, 216, 300);
+        phCtx.strokeStyle = 'rgba(136,184,255,0.35)';
+        phCtx.strokeRect(20, 96, 216, 300);
+        const px = 40 + normX * 176 + Math.sin(t * 0.9) * 14;
+        const py = 120 + normY * 240 + Math.cos(t * 1.1) * 14;
+        phCtx.fillStyle = 'rgba(40,120,240,0.45)';
+        phCtx.beginPath(); phCtx.arc(px, py, 20, 0, Math.PI * 2); phCtx.fill();
+        phCtx.fillStyle = '#93c5fd';
+        phCtx.beginPath(); phCtx.arc(px, py, 6, 0, Math.PI * 2); phCtx.fill();
+        phCtx.fillStyle = '#182130';
+        phCtx.fillRect(20, 416, 102, 54);
+        phCtx.fillRect(134, 416, 102, 54);
+      } else if (activeMode === 'keyboard') {
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            const lit = (r * 6 + c) === Math.floor((t * 5) % 36);
+            phCtx.fillStyle = lit ? '#2878f0' : '#1b2434';
+            phCtx.fillRect(20 + c * 36.5, 130 + r * 44, 31, 34);
+          }
+        }
+        phCtx.fillStyle = '#2878f0';
+        phCtx.fillRect(20, 412, 216, 40);
+      } else {
+        // Sculpted jewel ABXY on phone
+        phCtx.fillStyle = '#1b222e';
+        phCtx.beginPath(); phCtx.arc(76, 195, 42, 0, Math.PI * 2); phCtx.fill();
+        phCtx.fillStyle = '#363f4e';
+        phCtx.beginPath(); phCtx.arc(76 + Math.sin(t * 1.5) * 10, 195 + Math.cos(t * 2) * 10, 22, 0, Math.PI * 2); phCtx.fill();
+        const btns = [
+          [184, 152, '#facc15'],
+          [214, 182, '#ef4444'],
+          [184, 212, '#22c55e'],
+          [154, 182, '#2878f0'],
+        ];
+        btns.forEach(([bx, by, col]) => {
+          phCtx.fillStyle = col;
+          phCtx.beginPath(); phCtx.arc(bx, by, 14, 0, Math.PI * 2); phCtx.fill();
+        });
+        phCtx.fillStyle = '#1b222e';
+        phCtx.beginPath(); phCtx.arc(174, 326, 42, 0, Math.PI * 2); phCtx.fill();
+        phCtx.fillStyle = '#363f4e';
+        phCtx.beginPath(); phCtx.arc(174, 326, 22, 0, Math.PI * 2); phCtx.fill();
+        phCtx.fillStyle = '#252c38';
+        phCtx.fillRect(62, 294, 24, 66);
+        phCtx.fillRect(41, 315, 66, 24);
+      }
+      phTex.needsUpdate = true;
+    }
+
+    // Desktop Monitor
+    const monitorGroup = new THREE.Group();
+    monitorGroup.position.set(1.05, 0.25, -0.55);
+    monitorGroup.rotation.y = -0.26;
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e2531, metalness: 0.72, roughness: 0.28 });
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(3.85, 2.42, 0.14), metalMat);
+    monitorGroup.add(bezel);
+    const monScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.62, 2.18),
+      new THREE.MeshBasicMaterial({ map: monTex }),
+    );
+    monScreen.position.z = 0.075;
+    monitorGroup.add(monScreen);
+    const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.14), metalMat);
+    standNeck.position.set(0, -1.55, -0.05);
+    monitorGroup.add(standNeck);
+    const standBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.88), metalMat);
+    standBase.position.set(0, -1.98, 0.04);
+    monitorGroup.add(standBase);
+    rig.add(monitorGroup);
+
+    // Floating Android Phone
+    const phoneGroup = new THREE.Group();
+    phoneGroup.position.set(-1.68, -0.1, 1.05);
+    phoneGroup.rotation.set(-0.18, 0.42, -0.06);
+    const phoneBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.22, 2.42, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x161c26, metalness: 0.82, roughness: 0.22 }),
+    );
+    phoneGroup.add(phoneBody);
+    const phoneScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.08, 2.24),
+      new THREE.MeshBasicMaterial({ map: phTex }),
+    );
+    phoneScreen.position.z = 0.065;
+    phoneGroup.add(phoneScreen);
+    const phoneGlow = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 0.78, 48),
+      new THREE.MeshBasicMaterial({ color: 0x2878f0, transparent: true, opacity: 0.2, side: THREE.DoubleSide }),
+    );
+    phoneGlow.position.z = -0.1;
+    phoneGroup.add(phoneGlow);
+    rig.add(phoneGroup);
+
+    // Curved optical signal link between phone and monitor
+    const curve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-1.08, 0.3, 0.95),
+      new THREE.Vector3(-0.35, 1.15, 0.5),
+      new THREE.Vector3(0.05, 0.95, 0.05),
+      new THREE.Vector3(0.45, 0.35, -0.35),
+    );
+    const arcGeo = new THREE.TubeGeometry(curve, 48, 0.015, 8, false);
+    const arcMat = new THREE.MeshBasicMaterial({ color: 0x2878f0, transparent: true, opacity: 0.48 });
+    rig.add(new THREE.Mesh(arcGeo, arcMat));
+
+    const pulses = [];
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0x88b8ff }),
+      );
+      rig.add(p);
+      pulses.push({ mesh: p, offset: i / 4 });
+    }
+
+    // Damped pointer drag orbit
+    let targetRotY = 0;
+    let targetRotX = 0;
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (dragging) {
+        targetRotY = Math.max(-0.55, Math.min(0.55, targetRotY + (e.clientX - lastX) * 0.005));
+        targetRotX = Math.max(-0.22, Math.min(0.28, targetRotX + (e.clientY - lastY) * 0.004));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+    });
+
+    window.addEventListener('cursorh-mode-change', (e) => { activeMode = e.detail.mode; });
+    window.addEventListener('cursorh-pointer-norm', (e) => {
+      normX = e.detail.x;
+      normY = e.detail.y;
+    });
+
+    function resize() {
+      const w = canvas.clientWidth || 640;
+      const h = canvas.clientHeight || 480;
+      renderer.setSize(w, h, false);
+      const aspect = w / h;
+      camera.aspect = aspect;
+      camera.position.z = aspect < 1.15 ? 11.4 : aspect < 1.35 ? 10.2 : 9.4;
+      camera.updateProjectionMatrix();
+    }
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    resize();
+
+    let visible = true;
+    const io = new IntersectionObserver((entries) => {
+      visible = entries[0]?.isIntersecting ?? true;
+    }, { threshold: 0.05 });
+    io.observe(canvas);
+
+    let lost = false;
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+    canvas.addEventListener('webglcontextrestored', () => { lost = false; });
+
+    const clock = new THREE.Clock();
+    let frame = 0;
+    function animate() {
+      frame = requestAnimationFrame(animate);
+      if (!visible || lost) return;
+      const t = clock.getElapsedTime();
+      rig.rotation.y += (targetRotY - rig.rotation.y) * 0.06;
+      rig.rotation.x += (targetRotX - rig.rotation.x) * 0.06;
+      phoneGroup.position.y = -0.1 + Math.sin(t * 1.1) * 0.08;
+      monitorGroup.position.y = 0.25 + Math.cos(t * 0.7) * 0.03;
+
+      pulses.forEach((p) => {
+        const u = (t * 0.38 + p.offset) % 1;
+        curve.getPointAt(u, p.mesh.position);
+        const s = 0.65 + Math.sin(u * Math.PI) * 0.55;
+        p.mesh.scale.setScalar(s);
+      });
+
+      drawScreens(t);
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('beforeunload', () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      io.disconnect();
+      renderer.dispose();
+    });
+  }
+}
+</script>
+</body>
+</html>

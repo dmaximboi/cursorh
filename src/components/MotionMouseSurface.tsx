@@ -574,9 +574,9 @@ export function MotionMouseSurface({
               style={{
                 width: `${ledSize}px`,
                 height: `${ledSize}px`,
-                backgroundColor: isTrackingLive ? '#e0632a' : '#4a4e54',
+                backgroundColor: isTrackingLive ? '#2878f0' : '#4a4e54',
                 boxShadow: isTrackingLive
-                  ? '0 0 6px rgba(224,99,42,0.85)'
+                  ? '0 0 6px rgba(40,120,240,0.85)'
                   : 'inset 0 1px 1px rgba(0,0,0,0.85)',
               }}
             />
@@ -653,7 +653,7 @@ export function MotionMouseSurface({
             <button
               type="button"
               onClick={handleEmergencyStop}
-              className="min-h-[28px] px-1 text-[#e0632a] hover:underline whitespace-nowrap"
+              className="min-h-[28px] px-1 text-[#2878f0] hover:underline whitespace-nowrap"
             >
               Stop
             </button>
@@ -669,7 +669,7 @@ export function MotionMouseSurface({
       </div>
 
       {statusMessage && (
-        <p className="mt-0.5 shrink-0 text-[10px] sm:text-[11px] text-[#e0632a] text-center max-w-xs truncate">
+        <p className="mt-0.5 shrink-0 text-[10px] sm:text-[11px] text-[#2878f0] text-center max-w-xs truncate">
           {statusMessage}
         </p>
       )}

@@ -6,7 +6,6 @@ import {
   ArrowUp,
   CornerDownLeft,
   Delete,
-  RotateCw,
   Send,
   ShieldAlert,
   Type,
@@ -129,7 +128,6 @@ export function KeyboardSurface({
   const [showExtras, setShowExtras] = useState<boolean | null>(null);
   const [unicodeText, setUnicodeText] = useState('');
   const [pressedCode, setPressedCode] = useState<string | null>(null);
-  const [forceLandscape, setForceLandscape] = useState(true);
   const [containerSize, setContainerSize] = useState<{w: number; h: number}>({w: 0, h: 0});
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -155,9 +153,9 @@ export function KeyboardSurface({
       lock?: (mode: string) => Promise<void>;
       unlock?: () => void;
     };
-    if (isActive && forceLandscape && typeof ori?.lock === 'function') {
+    if (isActive && typeof ori?.lock === 'function') {
       ori.lock('landscape').catch(() => {
-        // Browsers outside fullscreen reject lock(); CSS landscape rotation handles it seamlessly.
+        // Outside fullscreen some browsers block lock(); CSS landscape rotation still displays the landscape keyboard.
       });
     } else if (!isActive && typeof ori?.unlock === 'function') {
       try {
@@ -166,28 +164,12 @@ export function KeyboardSurface({
         // Ignore unlock errors.
       }
     }
-  }, [forceLandscape, isActive]);
-
-  const requestNativeLandscape = async () => {
-    setForceLandscape(true);
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-      const ori = screen.orientation as unknown as {lock?: (mode: string) => Promise<void>};
-      if (typeof ori?.lock === 'function') {
-        await ori.lock('landscape');
-      }
-    } catch {
-      // Orientation lock not supported or blocked; rotated horizontal deck remains active.
-    }
-  };
+  }, [isActive]);
 
   const isPortraitPhone =
     containerSize.w > 0 && containerSize.h > 0 && containerSize.w < 600 && containerSize.h > containerSize.w;
-  const useRotatedLandscape = isPortraitPhone && forceLandscape;
-  const deckW = useRotatedLandscape ? containerSize.h : containerSize.w;
-  const deckH = useRotatedLandscape ? containerSize.w : containerSize.h;
+  const deckW = isPortraitPhone ? containerSize.h : containerSize.w;
+  const deckH = isPortraitPhone ? containerSize.w : containerSize.h;
   const isTightHeight = deckH > 0 && deckH < 430;
   const isNarrowWidth = deckW > 0 && deckW < 540;
 
@@ -217,6 +199,12 @@ export function KeyboardSurface({
   useEffect(() => {
     return () => clearRepeat();
   }, [clearRepeat]);
+
+  useEffect(() => {
+    if (!isActive) {
+      releaseAllKeys();
+    }
+  }, [isActive, releaseAllKeys]);
 
   const feedback = useCallback(
     (pitch = 1) => {
@@ -380,12 +368,12 @@ export function KeyboardSurface({
     <div ref={containerRef} className="h-full w-full relative overflow-hidden [contain:layout_paint]">
       <div
         className={
-          useRotatedLandscape
+          isPortraitPhone
             ? 'absolute top-1/2 left-1/2 flex flex-col justify-center px-2 py-1 overflow-hidden'
             : 'h-full w-full flex flex-col justify-center px-1.5 sm:px-4 py-1.5 sm:py-2.5 max-w-5xl mx-auto overflow-hidden'
         }
         style={
-          useRotatedLandscape
+          isPortraitPhone
             ? {
                 width: `${containerSize.h}px`,
                 height: `${containerSize.w}px`,
@@ -404,29 +392,11 @@ export function KeyboardSurface({
               </h2>
               <span className="hidden sm:inline text-[10px] text-[var(--text-muted)] whitespace-nowrap">
                 {connected ? settings.keyboardLayout.toUpperCase() : 'Offline'}
-                {useRotatedLandscape ? ' · Land' : ''}
                 {activeModifierCount > 0 ? ` · ${activeModifierCount} mod` : ''}
               </span>
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 py-0.5">
-              {isPortraitPhone && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (useRotatedLandscape) {
-                      setForceLandscape(false);
-                    } else {
-                      void requestNativeLandscape();
-                    }
-                  }}
-                  title="Toggle landscape keyboard"
-                  className={`${toolbarBtn} ${useRotatedLandscape ? 'hw-cap-accent' : 'hw-cap'}`}
-                >
-                  <RotateCw className="w-3 h-3" />
-                  <span>{useRotatedLandscape ? 'Land' : 'Rotate'}</span>
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setShowExtras(!extrasVisible)}
@@ -485,7 +455,7 @@ export function KeyboardSurface({
                 aria-label="Release all held keys"
                 className={`hw-cap ${toolbarBtn}`}
               >
-                <ShieldAlert className="w-3 h-3 text-[#e0632a]" />
+                <ShieldAlert className="w-3 h-3 text-[#2878f0]" />
                 <span className="hidden md:inline">Rel</span>
               </button>
             </div>
@@ -874,7 +844,7 @@ export function KeyboardSurface({
                 onChange={(e) => setUnicodeText(e.target.value)}
                 maxLength={128}
                 placeholder="Send Unicode text..."
-                className="flex-1 min-w-0 h-8 sm:h-9 px-2.5 rounded-lg hw-well text-[11px] sm:text-xs outline-none focus:border-[#e0632a]"
+                className="flex-1 min-w-0 h-8 sm:h-9 px-2.5 rounded-lg hw-well text-[11px] sm:text-xs outline-none focus:border-[#2878f0]"
               />
               <button
                 type="submit"

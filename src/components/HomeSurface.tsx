@@ -43,8 +43,13 @@ export function HomeSurface({
   return (
     <div className="min-h-full w-full flex flex-col items-center justify-between md:justify-center md:gap-8 px-4 sm:px-6 py-4 sm:py-8 md:py-6 max-w-4xl mx-auto">
       {/* Top quiet header row (mobile only; tablet/desktop uses unified top nav bar) */}
-      <div className="md:hidden w-full relative flex items-center justify-center pt-4 pb-1">
-        <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.16em]"><img src="/cursorh-logo-white.svg" alt="" className="h-6 w-7 object-contain bg-[#050505] rounded-md p-0.5" /><span>CURSORH</span></div>
+      <div className="md:hidden w-full relative flex items-center justify-center pt-4 pb-1 min-h-[44px]">
+        <img
+          src="/cursorh-logo-white.svg"
+          alt="CURSORH"
+          className="absolute left-0 top-3.5 h-7 w-8 object-contain bg-[#050505] rounded-md p-0.5"
+        />
+        <span className="font-display text-xs font-bold tracking-[0.16em]">CURSORH</span>
         <button
           type="button"
           onClick={onOpenSettings}
@@ -265,17 +270,15 @@ export function HomeSurface({
         )}
       </div>
 
-      <div className="w-full flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pb-2 text-[11px] text-[var(--text-muted)]">
-        <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
-          Desktop engine downloads
+      <div className="w-full flex items-center justify-center pb-2 text-xs text-[var(--text-muted)]">
+        <a
+          href="https://cursorh.vercel.app/download/desktop"
+          target="_blank"
+          rel="noreferrer"
+          className="min-h-[40px] px-4 rounded-lg inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] underline underline-offset-4 transition-colors whitespace-nowrap"
+        >
+          Download desktop
         </a>
-        <a href="https://cursorh.vercel.app/#downloads" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
-          Windows · Linux · macOS downloads
-        </a>
-        <a href="https://cursorh.vercel.app/download/android" target="_blank" rel="noreferrer" className="hover:text-[var(--text-primary)] underline underline-offset-4">
-          Get Android APK
-        </a>
-
       </div>
     </div>
   );

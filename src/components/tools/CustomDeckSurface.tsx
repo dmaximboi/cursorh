@@ -259,7 +259,7 @@ export function CustomDeckSurface({
                 onChange={(e) => setLabel(e.target.value)}
                 maxLength={24}
                 placeholder="Tile label..."
-                className="hw-well flex-1 min-w-[130px] h-8 px-2.5 rounded-lg text-xs outline-none focus:border-[#e0632a]"
+                className="hw-well flex-1 min-w-[130px] h-8 px-2.5 rounded-lg text-xs outline-none focus:border-[#2878f0]"
               />
               <CompactSelect
                 value={icon}
@@ -412,7 +412,7 @@ export function CustomDeckSurface({
                           }))
                         }
                         aria-label={`Delete ${tile.label}`}
-                        className="p-0.5 hover:text-[#e0632a]"
+                        className="p-0.5 hover:text-[#2878f0]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

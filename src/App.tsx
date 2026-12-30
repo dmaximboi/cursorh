@@ -164,15 +164,25 @@ export default function App() {
       <header
         className={`${
           activeSurface === 'home' ? 'hidden md:flex' : 'flex'
-        } h-12 sm:h-12 md:h-12 [@media(max-height:500px)]:h-10 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+        } relative h-12 [@media(max-height:500px)]:h-10 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
       >
         <button
           type="button"
           onClick={() => navigateSurface('home')}
-          className="absolute left-1/2 -translate-x-1/2 font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[28px] flex items-center gap-2"
+          aria-label="CURSORH home"
+          className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] whitespace-nowrap shrink-0 min-h-[28px] flex items-center gap-2"
         >
-          <img src="/cursorh-logo-white.svg" alt="" className="h-5 w-6 object-contain bg-[#050505] rounded-md p-0.5" /><span>CURSORH</span>
+          <img src="/cursorh-logo-white.svg" alt="" className="h-6 w-7 object-contain bg-[#050505] rounded-md p-0.5" />
+          <span className="hidden md:inline">CURSORH</span>
         </button>
+
+        {/* Mobile centered brand name (logo stays at top-left) */}
+        <span
+          className="md:hidden pointer-events-none absolute left-1/2 -translate-x-1/2 font-display text-xs font-bold tracking-[0.16em] whitespace-nowrap"
+          aria-hidden="true"
+        >
+          CURSORH
+        </span>
 
         {/* Tablet/desktop primary surface switcher (single-line, always visible at top) */}
         <nav
@@ -207,28 +217,26 @@ export default function App() {
           })}
         </nav>
 
-        {/* Mobile centered Connect trigger on non-Home surfaces */}
-        <button
-          type="button"
-          onClick={() => setConnectOpen(true)}
-          className="md:hidden min-h-[36px] px-2.5 rounded-lg inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
-        >
-          {transport.isConnected && transport.hostOnline ? (
-            <span className="inline-block w-2 h-2 rounded-full bg-[#2878f0]" aria-hidden="true" />
-          ) : (
-            <QrCode className="w-3.5 h-3.5" />
-          )}
-          <span className="truncate max-w-[140px]">
-            {transport.isConnected && transport.hostInfo
-              ? transport.hostInfo.hostname
-              : transport.state === 'reconnecting'
-                ? 'Reconnecting'
-                : 'Connect'}
-          </span>
-        </button>
-
         {/* Right utility cluster */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setConnectOpen(true)}
+            className="md:hidden min-h-[34px] px-2 rounded-lg inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap"
+          >
+            {transport.isConnected && transport.hostOnline ? (
+              <span className="inline-block w-2 h-2 rounded-full bg-[#2878f0]" aria-hidden="true" />
+            ) : (
+              <QrCode className="w-3.5 h-3.5" />
+            )}
+            <span className="truncate max-w-[90px]">
+              {transport.isConnected && transport.hostInfo
+                ? transport.hostInfo.hostname
+                : transport.state === 'reconnecting'
+                  ? 'Reconnecting'
+                  : 'Connect'}
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => setConnectOpen(true)}
@@ -258,8 +266,6 @@ export default function App() {
           </button>
         </div>
       </header>
-
-      <UpdateChecker update={androidUpdates.update} dismissed={androidUpdates.dismissed} onDismiss={androidUpdates.dismiss} />
 
       {/* Horizontal swipeable pager stage */}
       <main
@@ -444,6 +450,13 @@ export default function App() {
           onCheckForUpdates={androidUpdates.check}
         />
       )}
+
+      {/* Update Available Overlay Popup */}
+      <UpdateChecker
+        update={androidUpdates.update}
+        dismissed={androidUpdates.dismissed}
+        onDismiss={androidUpdates.dismiss}
+      />
     </div>
   );
 }

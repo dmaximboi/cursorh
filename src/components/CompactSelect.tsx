@@ -118,7 +118,7 @@ export function CompactSelect<T extends string>({
                     size === 'xs' ? 'text-[10px]' : 'text-[11px] sm:text-xs'
                   } ${mono ? 'font-mono' : ''} ${
                     active
-                      ? 'bg-[#e0632a]/15 text-[#e0632a] font-medium'
+                      ? 'bg-[#2878f0]/15 text-[#2878f0] font-medium'
                       : 'text-[var(--text-primary)] hover:bg-black/5 dark:hover:bg-white/10'
                   }`}
                 >

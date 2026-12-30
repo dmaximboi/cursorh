@@ -196,7 +196,7 @@ export function PrecisionCursorSurface({
         onPointerCancel={handlePointerUp}
         className={`flex-1 min-h-0 rounded-2xl relative select-none flex items-center justify-center transition-colors ${
           settings.surfaceTexture ? 'hw-trackpad-surface' : 'hw-well'
-        } ${isDragging ? 'border-[#e0632a]' : ''}`}
+        } ${isDragging ? 'border-[#2878f0]' : ''}`}
       >
         <div className="pointer-events-none text-center space-y-1 opacity-45">
           <div className="w-8 h-8 mx-auto rounded-full border border-dashed border-[var(--border-strong)]" />

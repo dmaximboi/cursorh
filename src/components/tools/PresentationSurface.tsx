@@ -195,7 +195,7 @@ export function PresentationSurface({
         <div className="hw-panel rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium inline-flex items-center gap-1.5">
-              <Crosshair className="w-3.5 h-3.5 text-[#e0632a]" />
+              <Crosshair className="w-3.5 h-3.5 text-[#2878f0]" />
               Laser Pointer
             </span>
             <span className="text-[10px] font-mono text-[var(--text-muted)]">
@@ -238,7 +238,7 @@ export function PresentationSurface({
                   left: `${laserPos.x * 100}%`,
                   top: `${laserPos.y * 100}%`,
                 }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#e0632a] shadow-[0_0_12px_rgba(224,99,42,0.95)] pointer-events-none"
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#2878f0] shadow-[0_0_12px_rgba(40,120,240,0.95)] pointer-events-none"
               />
             )}
           </div>
@@ -260,7 +260,7 @@ export function PresentationSurface({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Write your talking points here (saved locally)..."
-              className="hw-well w-full flex-1 min-h-[76px] rounded-xl p-2.5 text-xs resize-none outline-none focus:border-[#e0632a]"
+              className="hw-well w-full flex-1 min-h-[76px] rounded-xl p-2.5 text-xs resize-none outline-none focus:border-[#2878f0]"
             />
           </div>
         </div>
