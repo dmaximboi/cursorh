@@ -30,12 +30,14 @@ async fn create_pair(State(st):State<Arc<AppState>>)->impl IntoResponse{
  (StatusCode::CREATED,Json(json!({"sessionId":sid,"pin":pin,"expiresAt":expires,"hostInfo":st.host_info,"qrPayload":payload})))
 }
 async fn verify_pair(State(st):State<Arc<AppState>>,Json(body):Json<Value>)->Result<impl IntoResponse,(StatusCode,Json<Value>)>{
- let pin=body["pin"].as_str().unwrap_or("").trim();let sid=body["sessionId"].as_str().unwrap_or("");
+ let pin=body["pin"].as_str().unwrap_or("").trim();let requested_sid=body["sessionId"].as_str().unwrap_or("").trim();
  if pin.len()!=6||!pin.bytes().all(|b|b.is_ascii_digit()){return Err(api_error(StatusCode::BAD_REQUEST,"Enter a valid 6-digit pairing PIN."));}
- let mut sessions=st.sessions.lock().await;let s=sessions.get_mut(sid).ok_or_else(||api_error(StatusCode::NOT_FOUND,"Pairing session not found or expired."))?;
+ let candidate=hash(pin);let mut sessions=st.sessions.lock().await;
+ let sid=if requested_sid.is_empty(){sessions.iter().find(|(_,s)|now()<=s.pin_expires&&!s.consumed&&secure_eq(&s.pin_hash,&candidate)).map(|(id,_)|id.clone()).ok_or_else(||api_error(StatusCode::NOT_FOUND,"Pairing code not found or expired. Restart the desktop engine and try its current code."))?}else{requested_sid.to_string()};
+ let s=sessions.get_mut(&sid).ok_or_else(||api_error(StatusCode::NOT_FOUND,"Pairing session not found or expired."))?;
  if now()>s.pin_expires||s.consumed{return Err(api_error(StatusCode::GONE,"Pairing code expired. Restart the desktop engine."));}
  if s.attempts>=5{return Err(api_error(StatusCode::TOO_MANY_REQUESTS,"Pairing locked. Restart the desktop engine."));}
- if !secure_eq(&s.pin_hash,&hash(pin)){s.attempts+=1;return Err(api_error(StatusCode::FORBIDDEN,"Incorrect pairing code."));}
+ if !secure_eq(&s.pin_hash,&candidate){s.attempts+=1;return Err(api_error(StatusCode::FORBIDDEN,"Incorrect pairing code."));}
  s.consumed=true;let did=random_hex(8);let token=random_hex(32);s.devices.insert(did.clone(),Device{token_hash:hash(&token)});
  Ok((StatusCode::CREATED,Json(json!({"sessionId":sid,"deviceId":did,"deviceToken":token,"expiresAt":s.expires,"hostInfo":st.host_info}))))
 }
