@@ -136,6 +136,7 @@ export function KeyboardSurface({
   const repeatDelayRef = useRef<number | null>(null);
   const repeatIntervalRef = useRef<number | null>(null);
   const activeKeyRef = useRef<{code: string; key: string} | null>(null);
+  const spaceGestureRef = useRef<{pointerId: number; startX: number; lastX: number; moved: boolean} | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -317,6 +318,40 @@ export function KeyboardSurface({
     } else if (modifiers.shift && !capsLock && active && active.key.length === 1) {
       setModifiers((prev) => ({...prev, shift: false}));
     }
+  };
+
+  const handleSpacePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    clearRepeat();
+    spaceGestureRef.current = {pointerId: e.pointerId, startX: e.clientX, lastX: e.clientX, moved: false};
+    setPressedCode('Space');
+    feedback(0.72);
+  };
+
+  const handleSpacePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const gesture = spaceGestureRef.current;
+    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    if (Math.abs(e.clientX - gesture.startX) > 9) gesture.moved = true;
+    if (!gesture.moved || Math.abs(e.clientX - gesture.lastX) < 17) return;
+    const direction = e.clientX < gesture.lastX ? 'ArrowLeft' : 'ArrowRight';
+    const steps = Math.max(1, Math.floor(Math.abs(e.clientX - gesture.lastX) / 17));
+    gesture.lastX = e.clientX;
+    for (let i = 0; i < steps; i += 1) {
+      onSendInput({type: 'key_event', code: direction, key: direction, action: 'down', modifiers});
+      onSendInput({type: 'key_event', code: direction, key: direction, action: 'up', modifiers});
+    }
+  };
+
+  const handleSpacePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const gesture = spaceGestureRef.current;
+    if (!gesture || gesture.pointerId !== e.pointerId) return;
+    if (!gesture.moved) {
+      onSendInput({type: 'key_event', code: 'Space', key: ' ', action: 'down', modifiers});
+      onSendInput({type: 'key_event', code: 'Space', key: ' ', action: 'up', modifiers});
+    }
+    spaceGestureRef.current = null;
+    setPressedCode(null);
   };
 
   const handleSendUnicode = (e: React.FormEvent) => {
@@ -733,14 +768,10 @@ export function KeyboardSurface({
                 </button>
                 <button
                   type="button"
-                  onPointerDown={(e) =>
-                    handleKeyPointerDown(
-                      {code: 'Space', label: 'Space', keyValue: ' ', kind: 'space'},
-                      e,
-                    )
-                  }
-                  onPointerUp={handleKeyPointerUp}
-                  onPointerCancel={handleKeyPointerUp}
+                  onPointerDown={handleSpacePointerDown}
+                  onPointerMove={handleSpacePointerMove}
+                  onPointerUp={handleSpacePointerUp}
+                  onPointerCancel={handleSpacePointerUp}
                   data-pressed={pressedCode === 'Space'}
                   className="hw-cap flex-[4.2] min-w-0 h-full rounded-md text-[10px] sm:text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-center"
                 >
@@ -799,7 +830,7 @@ export function KeyboardSurface({
 
             {/* Docked side numpad so it never overflows vertically */}
             {showNumpad && (
-              <div className="pl-1.5 border-l border-[var(--border-hairline)] w-[22%] min-w-[96px] max-w-[168px] h-full grid grid-cols-4 grid-rows-4 gap-[3px] shrink-0">
+              <div className="pl-2 border-l border-[var(--border-hairline)] w-[clamp(116px,27%,190px)] min-w-[116px] max-w-[190px] h-full grid grid-cols-4 grid-rows-4 gap-1 shrink-0">
                 {['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '0', '.', '=', '+'].map(
                   (k) => (
                     <button
@@ -823,7 +854,7 @@ export function KeyboardSurface({
                           modifiers,
                         });
                       }}
-                      className="hw-cap w-full h-full min-h-0 rounded-md font-mono text-[11px] sm:text-xs flex items-center justify-center"
+                      className="hw-cap w-full h-full min-h-0 rounded-md font-mono text-xs sm:text-sm font-medium flex items-center justify-center"
                     >
                       {k}
                     </button>
