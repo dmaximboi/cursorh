@@ -128,7 +128,7 @@ export default function App() {
       return;
     }
     const target = e.target as HTMLElement | null;
-    if (target && target.closest('input, textarea, select, [role="application"]')) {
+    if (target && target.closest('input, textarea, select, [role="application"], [data-space-scrub]')) {
       swipeStartRef.current = null;
       return;
     }
