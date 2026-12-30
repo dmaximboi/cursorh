@@ -260,8 +260,8 @@ export function GameControllerSurface({
         style={
           useRotatedLandscape
             ? {
-                width: `${containerSize.h}px`,
-                height: `${containerSize.w}px`,
+                width: `${containerSize.h * 0.9}px`,
+                height: `${containerSize.w * 0.9}px`,
                 transform: 'translate(-50%, -50%) rotate(90deg)',
                 transformOrigin: 'center center',
               }
