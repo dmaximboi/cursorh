@@ -8,19 +8,24 @@ import {
   type InputPayload,
   type MotionSource,
   type NowPlayingState,
-  type PairingVerifyResponse,
   type SavedDevice,
   type ServerEnvelope,
 } from '../shared/protocol';
 import {buildHttpBase, buildWsUrl, getSuggestedDeviceName} from '../lib/capabilities';
+import {SecureSocket} from '../lib/secureSocket';
 
 interface ControllerSessionCredentials {
   sessionId: string;
   deviceId: string;
   deviceToken: string;
   wsUrl: string;
-  httpBase: string;
   hostInfo: HostInfo;
+  /** The PC's public key; a different one means it is not the same PC. */
+  serverKey?: string;
+  /** Only while pairing, never stored. */
+  pin?: string;
+  deviceName?: string;
+  reached?: boolean;
 }
 
 export interface UseControllerTransportOptions {
@@ -33,7 +38,9 @@ const CREDS_KEY = 'cursorh.session';
 
 function loadCreds(): ControllerSessionCredentials | null {
   try {
-    return JSON.parse(localStorage.getItem(CREDS_KEY) || 'null');
+    const saved = JSON.parse(localStorage.getItem(CREDS_KEY) || 'null');
+    // Pairings made before encryption have no key and must be redone.
+    return saved?.serverKey ? saved : null;
   } catch {
     return null;
   }
@@ -70,7 +77,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
   // Cleared on unpair, revoke or rejected authentication.
   const credsRef = useRef<ControllerSessionCredentials | null>(loadCreds());
   const lastPongRef = useRef<number>(0);
-  const wsRef = useRef<WebSocket | null>(null);
+  const wsRef = useRef<SecureSocket | null>(null);
   const seqRef = useRef<number>(0);
   const pingTimerRef = useRef<number | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
@@ -195,7 +202,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         resolved = true;
         resolve(ok);
       };
-      const ws = new WebSocket(creds.wsUrl);
+      const ws = new SecureSocket(creds.wsUrl, creds.serverKey);
       wsRef.current = ws;
 
       let connectTimeout = window.setTimeout(() => {
@@ -215,16 +222,18 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
       ws.addEventListener('open', () => {
         setState('authenticating');
         seqRef.current = 0;
-        const authMsg: ClientEnvelope = {
-          v: PROTOCOL_VERSION,
-          type: 'auth',
-          role: 'controller',
-          sessionId: creds.sessionId,
-          token: creds.deviceToken,
-          deviceName: getSuggestedDeviceName(),
+        creds.reached = true;
+        const device = {
+          deviceName: creds.deviceName || getSuggestedDeviceName(),
           devicePlatform: navigator.platform || 'Browser',
         };
-        ws.send(JSON.stringify(authMsg));
+        ws.send(
+          JSON.stringify(
+            creds.pin
+              ? {v: PROTOCOL_VERSION, type: 'pair', pin: creds.pin, sessionId: creds.sessionId, ...device}
+              : {v: PROTOCOL_VERSION, type: 'auth', role: 'controller', sessionId: creds.sessionId, token: creds.deviceToken, ...device},
+          ),
+        );
       });
 
       ws.addEventListener('message', (event) => {
@@ -238,7 +247,17 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         if (msg.type === 'auth_ok' && msg.role === 'controller') {
           settled = true;
           authenticated = true;
-          storeCreds(creds);
+          const paired = msg as {deviceToken?: string | null; sessionId: string; deviceId?: string};
+          if (paired.deviceToken) {
+            creds.deviceToken = paired.deviceToken;
+            creds.sessionId = paired.sessionId;
+            creds.deviceId = paired.deviceId ?? '';
+            creds.hostInfo = msg.hostInfo;
+            creds.serverKey = ws.serverKey;
+            delete creds.pin;
+          }
+          credsRef.current = creds;
+          storeCreds({...creds, reached: undefined});
           finish(true);
           window.clearTimeout(connectTimeout);
           reconnectAttemptsRef.current = 0;
@@ -265,7 +284,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           // Give the person at the PC time to answer.
           window.clearTimeout(connectTimeout);
           connectTimeout = window.setTimeout(() => ws.close(), 70000);
-          setErrorMessage('Tap Allow on your PC to finish pairing.');
+          setErrorMessage(`Check that your PC shows ${ws.code}, then tap Allow there.`);
           return;
         }
 
@@ -287,8 +306,11 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           setState('failed');
           setErrorMessage(msg.message);
           manualDisconnectRef.current = true;
-          credsRef.current = null;
-          storeCreds(null);
+          // A mistyped code must not wipe an existing pairing.
+          if (!creds.pin) {
+            credsRef.current = null;
+            storeCreds(null);
+          }
           finish(false);
           return;
         }
@@ -406,6 +428,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
       fallbackBases?: string[];
       sessionId?: string;
       deviceName?: string;
+      serverKey?: string;
     }): Promise<boolean> => {
       const cleanPin = params.pin.replace(/\s+/g, '');
       if (!/^\d{6}$/.test(cleanPin)) {
@@ -428,73 +451,37 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
       setState('pairing');
       setErrorMessage(null);
 
-      let lastNetworkError = '';
       for (const candidate of candidates) {
-        const httpBase = buildHttpBase(candidate || undefined);
-        const wsUrl = buildWsUrl(candidate || undefined);
-        const controller = new AbortController();
-        const timer = window.setTimeout(() => controller.abort(), 6000);
-
-        try {
-          const res = await fetch(`${httpBase}/api/pair/verify`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-              pin: cleanPin,
-              sessionId: params.sessionId || undefined,
-              deviceName: params.deviceName?.trim() || getSuggestedDeviceName(),
-              devicePlatform: navigator.platform || 'Browser',
-            }),
-            signal: controller.signal,
-          });
-          window.clearTimeout(timer);
-
-          const data = (await res.json()) as Partial<PairingVerifyResponse> & {error?: string};
-          if (!res.ok || !data.deviceToken || !data.sessionId || !data.deviceId || !data.hostInfo) {
-            setState('failed');
-            setErrorMessage(data.error || 'Pairing failed. Check the 6-digit code and try again.');
-            return false;
-          }
-
-          const creds: ControllerSessionCredentials = {
-            sessionId: data.sessionId,
-            deviceId: data.deviceId,
-            deviceToken: data.deviceToken,
-            wsUrl,
-            httpBase,
-            hostInfo: data.hostInfo,
-          };
-          credsRef.current = creds;
-
+        const creds: ControllerSessionCredentials = {
+          sessionId: params.sessionId || '',
+          deviceId: '',
+          deviceToken: '',
+          wsUrl: buildWsUrl(candidate || undefined),
+          hostInfo: {} as HostInfo,
+          serverKey: params.serverKey,
+          pin: cleanPin,
+          deviceName: params.deviceName?.trim(),
+        };
+        if (await openSocket(creds, false)) {
           const now = Date.now();
-          const connected = await openSocket(creds, false);
-          if (!connected) {
-            credsRef.current = null;
-            return false;
-          }
-
           onPairedSaved({
-            id: `${data.sessionId}:${data.deviceId}`,
-            sessionId: data.sessionId,
-            hostName: data.hostInfo.hostname,
-            hostOs: data.hostInfo.platform,
-            endpointUrl: wsUrl,
+            id: `${creds.sessionId}:${creds.deviceId}`,
+            sessionId: creds.sessionId,
+            hostName: creds.hostInfo.hostname,
+            hostOs: creds.hostInfo.platform,
+            endpointUrl: creds.wsUrl,
             pairedAt: now,
             lastConnectedAt: now,
           });
           return true;
-        } catch (err) {
-          window.clearTimeout(timer);
-          lastNetworkError =
-            err instanceof Error && err.name === 'AbortError'
-              ? 'Timed out'
-              : 'Network or CORS blocked';
         }
+        // The PC answered and said no: another address would not help.
+        if (creds.reached) return false;
       }
 
       setState('failed');
       setErrorMessage(
-        `Could not reach CURSORH Desktop (${lastNetworkError || 'unreachable'}). Check that both devices are on the same Wi-Fi network, the desktop app is open, and firewall allows port 47832.`,
+        `Could not reach CURSORH Desktop. Check that both devices are on the same Wi-Fi network, the desktop app is open, and firewall allows port 47832.`,
       );
       return false;
     },
@@ -521,31 +508,15 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
   }, [clearTimers, rawSend, sendInput]);
 
   const unpairCurrent = useCallback(async () => {
-    const creds = credsRef.current;
+    // Ask the PC to forget this phone while the link is still up.
+    rawSend({v: PROTOCOL_VERSION, type: 'unpair'} as unknown as ClientEnvelope);
     disconnect();
-    if (creds) {
-      try {
-        await fetch(`${creds.httpBase}/api/pair/revoke`, {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${creds.deviceToken}`,
-          },
-          body: JSON.stringify({
-            sessionId: creds.sessionId,
-            deviceId: creds.deviceId,
-          }),
-        });
-      } catch {
-        // ignore network error on best-effort remote revoke
-      }
-      credsRef.current = null;
-    }
+    credsRef.current = null;
     storeCreds(null);
     setHostInfo(null);
     setDeviceId(null);
     setSessionId(null);
-  }, [disconnect]);
+  }, [disconnect, rawSend]);
 
   const reconnectLast = useCallback(() => {
     if (!credsRef.current) return false;

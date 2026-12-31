@@ -4,6 +4,7 @@
 mod media;
 #[cfg(windows)]
 mod overlay;
+mod secure;
 mod store;
 
 use axum::{
@@ -12,10 +13,10 @@ use axum::{
         ws::{Message, WebSocket, WebSocketUpgrade},
         State,
     },
-    http::{header, HeaderMap, Method, StatusCode},
+    http::{header, Method, StatusCode},
     middleware::{self, Next},
     response::{Html, IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{get, post},
     Json, Router,
 };
 use enigo::{Axis, Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
@@ -185,9 +186,6 @@ fn build_host_info(ips: &[String]) -> Value {
     })
 }
 
-fn api_error(status: StatusCode, msg: &str) -> (StatusCode, Json<Value>) {
-    (status, Json(json!({ "error": msg })))
-}
 
 fn make_qr_payload(sid: &str, pin: &str, nonce: &str, host: &str, ips: &[String]) -> String {
     let primary = ips.first().map(|s| s.as_str()).unwrap_or("127.0.0.1");
@@ -197,6 +195,7 @@ fn make_qr_payload(sid: &str, pin: &str, nonce: &str, host: &str, ips: &[String]
         "s": sid,
         "p": pin,
         "n": nonce,
+        "k": secure::public_key(),
         "h": host,
         "u": base,
         "ips": ips,
@@ -347,7 +346,8 @@ async fn status_json(State(st): State<Arc<AppState>>) -> Json<Value> {
         "port": PORT,
         "localIps": st.local_ips,
         "devices": devices,
-        "pending": PENDING.lock().unwrap().as_ref().map(|(name, _)| name.clone())
+        "pending": PENDING.lock().unwrap().as_ref().map(|(name, ..)| name.clone()),
+        "pendingCode": PENDING.lock().unwrap().as_ref().map(|p| p.2.clone())
     }))
 }
 
@@ -417,7 +417,7 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 <div id="splash"><img src="/cursorh-logo-white.svg" alt=""><i></i></div>
 <div id="ask" class="card" hidden style="width:min(640px,92vw);margin:24px auto 0;border-color:var(--blue)">
   <h1>Allow this device?</h1>
-  <p><b id="askName"></b> wants to control this PC. Allow it only if it is your phone.</p>
+  <p><b id="askName"></b> wants to control this PC. Allow it only if your phone shows <b id="askCode" style="font-size:20px;letter-spacing:.1em"></b></p>
   <div style="display:flex;gap:12px"><button class="btn" id="allowBtn" type="button">Allow</button><button class="btn" id="denyBtn" type="button" style="background:var(--line)">Deny</button></div>
 </div>
 <main>
@@ -507,6 +507,7 @@ async function load(){
     });
     document.getElementById('ask').hidden=!d.pending;
     document.getElementById('askName').textContent=d.pending||'';
+    document.getElementById('askCode').textContent=d.pendingCode||'';
     devEl.innerHTML='';
     if(!d.devices||d.devices.length===0){devEl.innerHTML='<p>No mobile controller connected yet.</p>';}
     else{d.devices.forEach(x=>{const row=document.createElement('div');row.className='dev';row.innerHTML='<span><i class="dot '+(x.connected?'on':'off')+'"></i></span><span style="color:var(--muted);font-size:11px">'+(x.connected?'Online':'Paired')+'</span>';row.firstChild.append(x.name);devEl.appendChild(row)});}
@@ -537,90 +538,48 @@ async fn create_pair(State(st): State<Arc<AppState>>) -> impl IntoResponse {
     )
 }
 
-async fn verify_pair(
-    State(st): State<Arc<AppState>>,
-    Json(body): Json<Value>,
-) -> Result<impl IntoResponse, (StatusCode, Json<Value>)> {
-    let pin = body["pin"].as_str().unwrap_or("").trim();
-    let requested_sid = body["sessionId"].as_str().unwrap_or("").trim();
-    let device_name = body["deviceName"]
-        .as_str()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Mobile Controller")
-        .chars()
-        .take(64)
-        .collect::<String>();
-    let device_platform = body["devicePlatform"]
-        .as_str()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Android")
-        .chars()
-        .take(64)
-        .collect::<String>();
+/// Keys that go unused this long stop working.
+const KEY_LIFE: u64 = 30 * 86_400_000;
 
-    if pin.len() != 6 || !pin.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(api_error(
-            StatusCode::BAD_REQUEST,
-            "Enter a valid 6-digit pairing PIN.",
-        ));
-    }
-    let candidate = hash(pin);
+/// Check a pairing code and register the phone, not yet approved.
+async fn pair_device(st: &Arc<AppState>, body: &Value) -> Result<(String, String, String, String), &'static str> {
+    let pin = body["pin"].as_str().unwrap_or("").trim();
+    let requested = body["sessionId"].as_str().unwrap_or("").trim();
+    let text = |key: &str, fallback: &str| {
+        let value = body[key].as_str().map(str::trim).filter(|v| !v.is_empty());
+        value.unwrap_or(fallback).chars().take(64).collect::<String>()
+    };
     // A typed code carries no session id, so it is checked against the code on screen.
     let active = st.active_session_id.lock().await.clone();
-    let sid = if requested_sid.is_empty() { active } else { requested_sid.to_string() };
+    let sid = if requested.is_empty() { active } else { requested.to_string() };
     let mut sessions = st.sessions.lock().await;
-    let s = sessions.get_mut(&sid).ok_or_else(|| {
-        api_error(
-            StatusCode::NOT_FOUND,
-            "Pairing session not found or expired. Generate a new code in CURSORH Desktop.",
-        )
-    })?;
-    if now() > s.pin_expires || s.consumed {
-        return Err(api_error(
-            StatusCode::GONE,
-            "Pairing code expired. Click 'Generate new code' in CURSORH Desktop.",
-        ));
-    }
+    let s = sessions
+        .get_mut(&sid)
+        .filter(|s| !s.consumed && now() <= s.pin_expires)
+        .ok_or("Pairing code expired. Click 'Generate new code' in CURSORH Desktop.")?;
     if s.attempts >= 5 {
-        return Err(api_error(
-            StatusCode::TOO_MANY_REQUESTS,
-            "Too many wrong codes. Click 'Generate new code' in CURSORH Desktop.",
-        ));
+        return Err("Too many wrong codes. Click 'Generate new code' in CURSORH Desktop.");
     }
-    if !secure_eq(&s.pin_hash, &candidate) {
+    if !secure_eq(&s.pin_hash, &hash(pin)) {
         s.attempts += 1;
         drop(sessions);
         tokio::time::sleep(std::time::Duration::from_millis(700)).await;
-        return Err(api_error(StatusCode::FORBIDDEN, "Incorrect pairing code."));
+        return Err("Incorrect pairing code.");
     }
-
-    // The one-time PIN is consumed only after the WebSocket token authenticates.
-    // This allows retry when HTTP verification succeeds but the socket is interrupted.
     let did = random_hex(8);
     let token = random_hex(32);
     s.devices.insert(
         did.clone(),
         Device {
-            name: device_name,
-            platform: device_platform,
+            name: text("deviceName", "Mobile Controller"),
+            platform: text("devicePlatform", "Android"),
             token_hash: hash(&token),
             connected: false,
             authenticated: false,
             links: 0,
         },
     );
-    Ok((
-        StatusCode::CREATED,
-        Json(json!({
-            "sessionId": sid,
-            "deviceId": did,
-            "deviceToken": token,
-            "expiresAt": s.expires,
-            "hostInfo": st.host_info
-        })),
-    ))
+    Ok((sid, did, token, text("deviceName", "Mobile Controller")))
 }
 
 async fn discover(State(st): State<Arc<AppState>>) -> Json<Value> {
@@ -640,52 +599,10 @@ async fn discover(State(st): State<Arc<AppState>>) -> Json<Value> {
     Json(json!({ "hosts": hosts }))
 }
 
-async fn revoke_pair(
-    State(st): State<Arc<AppState>>,
-    headers: HeaderMap,
-    Json(body): Json<Value>,
-) -> Result<impl IntoResponse, (StatusCode, Json<Value>)> {
-    let token = headers
-        .get("authorization")
-        .and_then(|h| h.to_str().ok())
-        .and_then(|h| h.strip_prefix("Bearer "))
-        .unwrap_or("");
-    let sid = body["sessionId"].as_str().unwrap_or("");
-    let did = body["deviceId"].as_str().unwrap_or("");
-    if token.is_empty() || sid.is_empty() || did.is_empty() {
-        return Err(api_error(
-            StatusCode::UNAUTHORIZED,
-            "Missing device credentials.",
-        ));
-    }
-    let mut sessions = st.sessions.lock().await;
-    let s = sessions
-        .get_mut(sid)
-        .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "Session not found."))?;
-    let valid = s
-        .devices
-        .get(did)
-        .map(|d| secure_eq(&d.token_hash, &hash(token)))
-        .unwrap_or(false);
-    if !valid {
-        return Err(api_error(
-            StatusCode::UNAUTHORIZED,
-            "Invalid device credentials.",
-        ));
-    }
-    s.devices.remove(did);
-    store::update(|data| {
-        if let Some(list) = data["devices"].as_array_mut() {
-            list.retain(|d| d["id"] != did);
-        }
-    });
-    Ok((StatusCode::OK, Json(json!({ "revoked": 1 }))))
-}
-
 static ACTIVE: StdMutex<Option<(String, u64)>> = StdMutex::new(None);
 static NEXT_CONN: AtomicUsize = AtomicUsize::new(1);
 /// A new phone waiting for Allow or Deny on this PC.
-static PENDING: StdMutex<Option<(String, Option<bool>)>> = StdMutex::new(None);
+static PENDING: StdMutex<Option<(String, Option<bool>, String)>> = StdMutex::new(None);
 
 fn claim(did: &str) -> Option<u64> {
     let mut active = ACTIVE.lock().unwrap();
@@ -708,20 +625,20 @@ fn release_slot(conn: u64) {
     }
 }
 
-async fn refuse(mut socket: WebSocket, kind: &str, message: &str) {
+async fn refuse(mut socket: secure::Channel, kind: &str, message: &str) {
     let text = json!({"v":PROTOCOL,"type":kind,"code":kind,"message":message}).to_string();
     let _ = socket.send(Message::Text(text)).await;
     let _ = socket.close().await;
 }
 
-async fn ask_on_pc(socket: &mut WebSocket, name: &str) -> bool {
-    *PENDING.lock().unwrap() = Some((name.to_string(), None));
+async fn ask_on_pc(socket: &mut secure::Channel, name: &str) -> bool {
+    *PENDING.lock().unwrap() = Some((name.to_string(), None, socket.code.clone()));
     let text = json!({"v":PROTOCOL,"type":"approval_wait"}).to_string();
     let _ = socket.send(Message::Text(text)).await;
     open_local_dashboard(&format!("http://127.0.0.1:{}", PORT));
     let mut allowed = false;
     for _ in 0..120 {
-        let decision = PENDING.lock().unwrap().as_ref().and_then(|(_, d)| *d);
+        let decision = PENDING.lock().unwrap().as_ref().and_then(|(_, d, _)| *d);
         if let Some(d) = decision {
             allowed = d;
             break;
@@ -752,7 +669,11 @@ async fn ws_route(ws: WebSocketUpgrade, State(st): State<Arc<AppState>>) -> impl
         .on_upgrade(move |socket| handle_socket(socket, st))
 }
 
-async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
+async fn handle_socket(raw: WebSocket, st: Arc<AppState>) {
+    // Nothing is read or written in the clear after this.
+    let Some(mut socket) = secure::Channel::accept(raw).await else {
+        return;
+    };
     let first = tokio::time::timeout(std::time::Duration::from_secs(10), socket.recv()).await;
     let Ok(Some(Ok(Message::Text(text)))) = first else {
         let _ = socket.close().await;
@@ -762,23 +683,37 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
         let _ = socket.close().await;
         return;
     };
-    let sid = auth["sessionId"].as_str().unwrap_or("").to_string();
-    let token = auth["token"].as_str().unwrap_or("").to_string();
-    let found = {
-        let sessions = st.sessions.lock().await;
-        let token_hash = hash(&token);
-        sessions.get(&sid).filter(|s| now() <= s.expires).and_then(|s| {
-            s.devices
-                .iter()
-                .find(|(_, d)| {
-                    secure_eq(&d.token_hash, &token_hash) && (d.authenticated || !s.consumed)
-                })
-                .map(|(id, d)| (id.clone(), d.name.clone(), d.authenticated))
-        })
-    };
-    let Some((did, device_name, approved)) = found else {
-        refuse(socket, "auth_error", "Device authentication failed.").await;
-        return;
+    let mut new_token = None;
+    let (sid, did, device_name, approved) = if auth["type"] == "pair" {
+        match pair_device(&st, &auth).await {
+            Ok((sid, did, token, name)) => {
+                new_token = Some(token);
+                (sid, did, name, false)
+            }
+            Err(message) => {
+                refuse(socket, "auth_error", message).await;
+                return;
+            }
+        }
+    } else {
+        let sid = auth["sessionId"].as_str().unwrap_or("").to_string();
+        let token_hash = hash(auth["token"].as_str().unwrap_or(""));
+        let found = {
+            let sessions = st.sessions.lock().await;
+            sessions.get(&sid).and_then(|s| {
+                s.devices
+                    .iter()
+                    .find(|(_, d)| d.authenticated && secure_eq(&d.token_hash, &token_hash))
+                    .map(|(id, d)| (id.clone(), d.name.clone()))
+            })
+        };
+        match found {
+            Some((did, name)) if !expired(&did) => (sid, did, name, true),
+            _ => {
+                refuse(socket, "auth_error", "This pairing is no longer valid. Pair again.").await;
+                return;
+            }
+        }
     };
     // One phone at a time: another one has to disconnect first.
     let Some(conn) = claim(&did) else {
@@ -821,6 +756,7 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
                 "role": "controller",
                 "sessionId": sid,
                 "deviceId": did,
+                "deviceToken": new_token,
                 "hostInfo": st.host_info,
                 "hostOnline": true,
                 "controllers": [],
@@ -900,6 +836,17 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
                         .await;
                     continue;
                 }
+                if v["type"] == "unpair" {
+                    if let Some(s) = st.sessions.lock().await.get_mut(&sid) {
+                        s.devices.remove(&did);
+                    }
+                    store::update(|data| {
+                        if let Some(list) = data["devices"].as_array_mut() {
+                            list.retain(|d| d["id"] != did);
+                        }
+                    });
+                    break;
+                }
                 if v["type"] == "disconnect" {
                     break;
                 }
@@ -967,11 +914,18 @@ fn remember(sid: &str, id: &str, dev: &Device) {
     store::update(|data| {
         if let Some(list) = data["devices"].as_array_mut() {
             list.retain(|d| d["id"] != id);
-            list.push(json!({"sid": sid, "id": id, "name": dev.name, "platform": dev.platform, "tokenHash": dev.token_hash}));
+            list.push(json!({"sid": sid, "id": id, "name": dev.name, "platform": dev.platform, "tokenHash": dev.token_hash, "v": 2, "seen": now()}));
             let extra = list.len().saturating_sub(20);
             list.drain(..extra);
         }
     });
+}
+
+fn expired(did: &str) -> bool {
+    store::read()["devices"]
+        .as_array()
+        .and_then(|list| list.iter().find(|d| d["id"] == did))
+        .is_some_and(|d| now().saturating_sub(d["seen"].as_u64().unwrap_or(0)) > KEY_LIFE)
 }
 
 /// Rebuild sessions for phones paired in an earlier run.
@@ -984,6 +938,10 @@ async fn restore(st: &Arc<AppState>) {
         else {
             continue;
         };
+        // Phones paired before encryption sent their key in the clear.
+        if d["v"] != 2 || now().saturating_sub(d["seen"].as_u64().unwrap_or(0)) > KEY_LIFE {
+            continue;
+        }
         let session = sessions.entry(sid.to_string()).or_insert_with(|| Session {
             id: sid.to_string(),
             pin: String::new(),
@@ -1040,6 +998,9 @@ async fn saved_data() -> Json<Value> {
             o.remove("tokenHash");
             o.remove("sid");
         }
+    }
+    if let Some(o) = data.as_object_mut() {
+        o.remove("key");
     }
     data["cursorSupported"] = json!(cfg!(windows));
     Json(data)
@@ -1525,9 +1486,7 @@ async fn main() {
     let app = Router::new()
         .route("/cursorh-logo-white.svg", get(logo_svg))
         .route("/api/health", get(health))
-        .route("/api/pair/verify", post(verify_pair))
         .route("/api/discover", get(discover))
-        .route("/api/pair/revoke", delete(revoke_pair))
         .route("/ws", get(ws_route))
         .merge(admin)
         .with_state(st.clone())

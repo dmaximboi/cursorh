@@ -26,6 +26,7 @@ interface ConnectionModalProps {
     endpointBase?: string;
     fallbackBases?: string[];
     sessionId?: string;
+    serverKey?: string;
     deviceName?: string;
   }) => Promise<boolean>;
   onDisconnect: () => void;
@@ -120,6 +121,7 @@ export function ConnectionModal({
       setQrError(null);
       try {
         const parsed = JSON.parse(raw.trim()) as {
+          k?: string;
           v?: string;
           s?: string;
           p?: string;
@@ -160,6 +162,7 @@ export function ConnectionModal({
         const ok = await onPair({
           pin: parsed.p,
           sessionId: parsed.s,
+          serverKey: parsed.k,
           endpointBase,
           fallbackBases,
           deviceName: deviceName.trim() || undefined,

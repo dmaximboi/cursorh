@@ -30,7 +30,7 @@ pub fn load() {
         .map_err(|_| ())
         .and_then(|s| serde_json::from_str::<Value>(&s).map_err(|_| ()))
     {
-        for key in ["devices", "history", "cursor"] {
+        for key in ["devices", "history", "cursor", "key"] {
             if !saved[key].is_null() {
                 v[key] = saved[key].clone();
             }
