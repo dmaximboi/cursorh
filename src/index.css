@@ -130,6 +130,11 @@
   background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.75px, transparent 0.75px);
 }
 
+button[role="tab"]:disabled,
+nav button:disabled {
+  opacity: 0.3;
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

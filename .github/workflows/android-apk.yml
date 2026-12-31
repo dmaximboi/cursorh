@@ -100,7 +100,8 @@ jobs:
           drawable.mkdir(parents=True, exist_ok=True)
           # Keep the logo inside the adaptive-icon safe area.
           mark = Path("/tmp/cursorh-mark-adaptive.png")
-          run("rsvg-convert", "-w", "320", str(source), "-o", str(mark))
+          # Android crops adaptive icons to the centre circle.
+          run("rsvg-convert", "-a", "-w", "220", "-h", "220", str(source), "-o", str(mark))
           foreground = drawable / "ic_launcher_foreground.png"
           run("convert", "-size", "432x432", "xc:none", str(mark),
               "-gravity", "center", "-composite", foreground)

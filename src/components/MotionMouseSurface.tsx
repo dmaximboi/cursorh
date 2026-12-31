@@ -58,7 +58,8 @@ export function MotionMouseSurface({
   // Wheel gesture tracking
   const wheelLastYRef = useRef<number | null>(null);
   const wheelMovedRef = useRef<boolean>(false);
-  const leftLastTapRef = useRef<number>(0);
+  // Pressing a button shakes the phone; hold the cursor still briefly.
+  const freezeUntilRef = useRef<number>(0);
 
   // Measure the actual flex stage so the mouse fits cleanly without clipping on any screen
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -160,6 +161,7 @@ export function MotionMouseSurface({
       const vy = smoothedRef.current.vy * s + targetY * (1 - s);
       smoothedRef.current = {vx, vy};
 
+      if (performance.now() < freezeUntilRef.current) return;
       if (Math.abs(vx) > 0.1 || Math.abs(vy) > 0.1) {
         onQueueMove(vx, vy, 'air');
       }
@@ -340,14 +342,8 @@ export function MotionMouseSurface({
     setLeftPressed(true);
     triggerHaptic(settings.haptics, 8);
     triggerMechanicalClick(settings.soundFeedback, 1.08);
-    const now = performance.now();
-    if (now - leftLastTapRef.current < 270) {
-      leftLastTapRef.current = 0;
-      onSendInput({type: 'mouse_button', button: 'left', action: 'dblclick'});
-    } else {
-      leftLastTapRef.current = now;
-      onSendInput({type: 'mouse_button', button: 'left', action: 'down'});
-    }
+    freezeUntilRef.current = performance.now() + 220;
+    onSendInput({type: 'mouse_button', button: 'left', action: 'down'});
   };
 
   const handleLeftUp = (e: React.PointerEvent) => {
@@ -364,6 +360,7 @@ export function MotionMouseSurface({
     setRightPressed(true);
     triggerHaptic(settings.haptics, 8);
     triggerMechanicalClick(settings.soundFeedback, 0.88);
+    freezeUntilRef.current = performance.now() + 220;
     onSendInput({type: 'mouse_button', button: 'right', action: 'down'});
   };
 

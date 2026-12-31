@@ -29,6 +29,25 @@ export interface UseControllerTransportOptions {
   onPairedSaved: (device: SavedDevice) => void;
 }
 
+const CREDS_KEY = 'cursorh.session';
+
+function loadCreds(): ControllerSessionCredentials | null {
+  try {
+    return JSON.parse(localStorage.getItem(CREDS_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function storeCreds(creds: ControllerSessionCredentials | null) {
+  try {
+    if (creds) localStorage.setItem(CREDS_KEY, JSON.stringify(creds));
+    else localStorage.removeItem(CREDS_KEY);
+  } catch {
+    // Storage unavailable: pairing still works until the app closes.
+  }
+}
+
 export function useControllerTransport(options: UseControllerTransportOptions) {
   const {autoReconnect, timeoutSec, onPairedSaved} = options;
 
@@ -46,8 +65,10 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
   const [isDiscovering, setIsDiscovering] = useState<boolean>(false);
   const [lastDisconnectReason, setLastDisconnectReason] = useState<string | null>(null);
 
-  // Credentials remain strictly in memory (never written to localStorage).
-  const credsRef = useRef<ControllerSessionCredentials | null>(null);
+  // Kept on the phone so a locked screen or app restart can reconnect.
+  // Cleared on unpair, revoke or rejected authentication.
+  const credsRef = useRef<ControllerSessionCredentials | null>(loadCreds());
+  const lastPongRef = useRef<number>(0);
   const wsRef = useRef<WebSocket | null>(null);
   const seqRef = useRef<number>(0);
   const pingTimerRef = useRef<number | null>(null);
@@ -216,6 +237,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         if (msg.type === 'auth_ok' && msg.role === 'controller') {
           settled = true;
           authenticated = true;
+          storeCreds(creds);
           finish(true);
           window.clearTimeout(connectTimeout);
           reconnectAttemptsRef.current = 0;
@@ -244,11 +266,13 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           setErrorMessage(msg.message);
           manualDisconnectRef.current = true;
           credsRef.current = null;
+          storeCreds(null);
           finish(false);
           return;
         }
 
         if (msg.type === 'pong') {
+          lastPongRef.current = performance.now();
           const rtt = Math.max(0, Math.round(performance.now() - msg.t));
           setLatencyMs(rtt);
           return;
@@ -268,6 +292,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         if (msg.type === 'device_revoked') {
           manualDisconnectRef.current = true;
           credsRef.current = null;
+          storeCreds(null);
           setHostOnline(false);
           setState('disconnected');
           setLastDisconnectReason(msg.reason);
@@ -282,10 +307,13 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
 
       ws.addEventListener('close', (ev) => {
         window.clearTimeout(connectTimeout);
-        clearTimers();
-        if (wsRef.current === ws) {
-          wsRef.current = null;
+        // A socket we already replaced must not cancel the new one's timers.
+        if (wsRef.current !== ws) {
+          finish(false);
+          return;
         }
+        clearTimers();
+        wsRef.current = null;
         setLatencyMs(null);
 
         if (manualDisconnectRef.current) {
@@ -294,7 +322,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           return;
         }
 
-        if (!authenticated) {
+        if (!authenticated && !isReconnect) {
           if (!settled) {
             setState('failed');
             setErrorMessage(ev.reason || 'The desktop closed the connection before authenticating this phone.');
@@ -307,7 +335,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         setLastDisconnectReason(reason);
         setHostOnline(false);
 
-        if (autoReconnect && credsRef.current && reconnectAttemptsRef.current < 5 && ev.code !== 4003) {
+        if (autoReconnect && credsRef.current && ev.code !== 4003) {
           const attempt = reconnectAttemptsRef.current + 1;
           reconnectAttemptsRef.current = attempt;
           const delayMs = Math.min(8000, 1000 * Math.pow(1.6, attempt - 1));
@@ -491,6 +519,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
       }
       credsRef.current = null;
     }
+    storeCreds(null);
     setHostInfo(null);
     setDeviceId(null);
     setSessionId(null);
@@ -501,6 +530,59 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     openSocket(credsRef.current, true);
     return true;
   }, [openSocket]);
+
+  // Reconnect on app start, when the screen comes back on, or when Wi-Fi returns.
+  useEffect(() => {
+    const revive = () => {
+      if (document.visibilityState !== 'visible' || !autoReconnect) return;
+      if (!credsRef.current || manualDisconnectRef.current) return;
+      const ws = wsRef.current;
+      if (!ws || ws.readyState >= WebSocket.CLOSING) {
+        reconnectAttemptsRef.current = 0;
+        void openSocket(credsRef.current, true);
+      } else if (ws.readyState === WebSocket.OPEN) {
+        // A socket can look open but be dead after sleep.
+        const sentAt = performance.now();
+        rawSend({v: PROTOCOL_VERSION, type: 'ping', t: sentAt});
+        window.setTimeout(() => {
+          if (wsRef.current === ws && lastPongRef.current < sentAt) {
+            wsRef.current = null;
+            ws.close();
+            if (credsRef.current) void openSocket(credsRef.current, true);
+          }
+        }, 2500);
+      }
+    };
+    revive();
+    document.addEventListener('visibilitychange', revive);
+    window.addEventListener('online', revive);
+    return () => {
+      document.removeEventListener('visibilitychange', revive);
+      window.removeEventListener('online', revive);
+    };
+  }, [autoReconnect, openSocket, rawSend]);
+
+  // Keep the screen awake while controlling the PC.
+  useEffect(() => {
+    if (state !== 'connected') return;
+    let lock: {release: () => Promise<void>} | null = null;
+    let stopped = false;
+    const nav = navigator as Navigator & {wakeLock?: {request: (t: 'screen') => Promise<{release: () => Promise<void>}>}};
+    const acquire = () => {
+      if (document.visibilityState !== 'visible') return;
+      nav.wakeLock?.request('screen').then((l) => {
+        if (stopped) void l.release();
+        else lock = l;
+      }).catch(() => {});
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', acquire);
+      void lock?.release().catch(() => {});
+    };
+  }, [state]);
 
   // Safety: release all held keys/buttons when tab is hidden or unloaded.
   useEffect(() => {

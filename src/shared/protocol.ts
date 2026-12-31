@@ -111,6 +111,10 @@ export type SystemAction =
   | 'media_output';
 
 export const SAFE_SHORTCUTS = [
+  { id: 'task_view', label: 'Show all windows', combo: 'Win + Tab', keys: ['Meta'] },
+  { id: 'show_desktop', label: 'Show desktop', combo: 'Win + D', keys: ['Meta'] },
+  { id: 'minimize', label: 'Minimize window', combo: 'Win + Down', keys: ['Meta'] },
+  { id: 'maximize', label: 'Maximize window', combo: 'Win + Up', keys: ['Meta'] },
   { id: 'copy', label: 'Copy', combo: 'Ctrl + C', keys: ['Control', 'c'] },
   { id: 'paste', label: 'Paste', combo: 'Ctrl + V', keys: ['Control', 'v'] },
   { id: 'cut', label: 'Cut', combo: 'Ctrl + X', keys: ['Control', 'x'] },

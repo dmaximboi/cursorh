@@ -31,6 +31,8 @@ export function PrecisionCursorSurface({
   const movedDuringGestureRef = useRef<boolean>(false);
   const maxPointersRef = useRef<number>(0);
   const draggingRef = useRef<boolean>(false);
+  const dragArmedRef = useRef<boolean>(false);
+  const swipeRef = useRef({x: 0, y: 0});
   const longPressTimerRef = useRef<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [activeCount, setActiveCount] = useState(0);
@@ -66,6 +68,9 @@ export function PrecisionCursorSurface({
 
     if (count === 1) {
       movedDuringGestureRef.current = false;
+      swipeRef.current = {x: 0, y: 0};
+      // Tap, then touch again and move = drag.
+      dragArmedRef.current = now - lastTapRef.current < 270;
       maxPointersRef.current = 1;
       clearLongPress();
       if (settings.longPressDrag) {
@@ -95,13 +100,24 @@ export function PrecisionCursorSurface({
     prev.y = e.clientY;
 
     const totalDist = Math.hypot(e.clientX - prev.startX, e.clientY - prev.startY);
-    if (totalDist > 5) {
+    if (totalDist > 10) {
       movedDuringGestureRef.current = true;
       clearLongPress();
     }
 
     const count = pointersRef.current.size;
+    if (maxPointersRef.current >= 3) {
+      swipeRef.current.x += rawDx / count;
+      swipeRef.current.y += rawDy / count;
+      return;
+    }
     if (count === 1) {
+      if (dragArmedRef.current && movedDuringGestureRef.current && !draggingRef.current) {
+        draggingRef.current = true;
+        setIsDragging(true);
+        feedback(1.15, 14);
+        onSendInput({type: 'mouse_button', button: 'left', action: 'down'});
+      }
       const speed = Math.hypot(rawDx, rawDy);
       const accel = 1 + Math.min(2.2, (speed / 18) * (settings.touchpadAcceleration - 0.5));
       const gain = settings.touchpadSensitivity * Math.max(1, accel);
@@ -142,21 +158,29 @@ export function PrecisionCursorSurface({
         return;
       }
 
-      if (!movedDuringGestureRef.current && duration < 260) {
+      if (maxPointersRef.current >= 3) {
+        const {x, y} = swipeRef.current;
+        maxPointersRef.current = 0;
+        if (Math.hypot(x, y) < 40) return;
+        const id = Math.abs(x) > Math.abs(y)
+          ? (x < 0 ? settings.swipe3Left : settings.swipe3Right)
+          : (y < 0 ? settings.swipe3Up : settings.swipe3Down);
+        if (id !== 'none') {
+          feedback(1.1, 12);
+          onSendInput({type: 'shortcut', id});
+        }
+        return;
+      }
+
+      if (!movedDuringGestureRef.current && duration < 300) {
         if (maxPointersRef.current === 2) {
           feedback(0.86, 10);
           onSendInput({type: 'mouse_button', button: 'right', action: 'click'});
         } else if (maxPointersRef.current === 1) {
-          const now = performance.now();
-          if (now - lastTapRef.current < 270) {
-            lastTapRef.current = 0;
-            feedback(1.2, 10);
-            onSendInput({type: 'mouse_button', button: 'left', action: 'dblclick'});
-          } else {
-            lastTapRef.current = now;
-            feedback(1.05, 6);
-            onSendInput({type: 'mouse_button', button: 'left', action: 'click'});
-          }
+          // Two quick clicks are already a double-click on the PC.
+          lastTapRef.current = performance.now();
+          feedback(1.05, 6);
+          onSendInput({type: 'mouse_button', button: 'left', action: 'click'});
         }
       }
       maxPointersRef.current = 0;
@@ -176,7 +200,7 @@ export function PrecisionCursorSurface({
                 ? 'Dragging · lift finger to drop'
                 : activeCount >= 2
                   ? 'Scrolling'
-                  : '1-finger move · Tap click · 2-finger right-click / scroll'
+                  : 'Tap click · Tap then drag · 2 fingers scroll · 3 fingers swipe'
               : 'Offline · Connect to drive cursor'}
           </p>
         </div>

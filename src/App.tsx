@@ -7,6 +7,8 @@ import {
   SlidersHorizontal,
   Settings,
   QrCode,
+  Lock,
+  LockOpen,
 } from 'lucide-react';
 import type {SavedDevice, SurfaceId} from './shared/protocol';
 import {
@@ -113,14 +115,17 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [activeSurface]);
 
+  // Lock mode: stay on this tab so a stray touch can't switch away.
+  const [locked, setLocked] = useState(false);
+
   const navigateSurface = useCallback(
     (next: SurfaceId) => {
-      if (next === activeSurface) return;
+      if (locked || next === activeSurface) return;
       triggerHaptic(settings.haptics, 5);
       setActiveSurface(next);
       updateSettings({lastSurface: next});
     },
-    [activeSurface, settings.haptics, updateSettings],
+    [activeSurface, locked, settings.haptics, updateSettings],
   );
 
   const handleSwipeStart = (e: React.TouchEvent) => {
@@ -164,7 +169,7 @@ export default function App() {
       <header
         className={`${
           activeSurface === 'home' ? 'hidden md:flex' : 'flex'
-        } relative h-12 [@media(max-height:500px)]:h-10 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+        } relative box-content h-10 pt-[max(env(safe-area-inset-top),24px)] md:box-border md:h-12 md:pt-0 [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:pt-0 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
       >
         <button
           type="button"
@@ -178,7 +183,7 @@ export default function App() {
 
         {/* Mobile centered brand name (logo stays at top-left) */}
         <span
-          className="md:hidden pointer-events-none absolute left-1/2 -translate-x-1/2 font-display text-xs font-bold tracking-[0.16em] whitespace-nowrap"
+          className="md:hidden pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-3 [@media(max-height:500px)]:bottom-3 font-display text-xs font-bold tracking-[0.16em] whitespace-nowrap"
           aria-hidden="true"
         >
           CURSORH
@@ -197,6 +202,7 @@ export default function App() {
                 key={id}
                 type="button"
                 onClick={() => navigateSurface(id)}
+                disabled={locked && !active}
                 aria-current={active ? 'page' : undefined}
                 className={`relative h-full px-3 lg:px-4 inline-flex items-center gap-1.5 text-xs lg:text-[13px] font-medium whitespace-nowrap transition-colors ${
                   active
@@ -216,6 +222,19 @@ export default function App() {
             );
           })}
         </nav>
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerHaptic(settings.haptics, 12);
+            setLocked((v) => !v);
+          }}
+          aria-pressed={locked}
+          aria-label={locked ? 'Unlock tabs' : 'Lock this tab'}
+          className={`ml-auto h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${locked ? 'hw-cap-accent' : 'text-[var(--text-secondary)]'}`}
+        >
+          {locked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
+        </button>
 
         {/* Right utility cluster */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -359,6 +378,7 @@ export default function App() {
             style={{width: `${100 / SURFACE_ORDER.length}%`}}
           >
             <ControlSurface
+              locked={locked}
               connected={transport.isConnected}
               settings={settings}
               nowPlaying={transport.nowPlaying}
@@ -383,6 +403,7 @@ export default function App() {
                 key={id}
                 type="button"
                 onClick={() => navigateSurface(id)}
+                disabled={locked && !active}
                 aria-current={active ? 'page' : undefined}
                 className={`relative min-h-[40px] [@media(max-height:500px)]:min-h-[36px] flex flex-col [@media(max-height:500px)]:flex-row items-center justify-center gap-0.5 sm:gap-1 [@media(max-height:500px)]:gap-1.5 transition-colors whitespace-nowrap px-0.5 ${
                   active

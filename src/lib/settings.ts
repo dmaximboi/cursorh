@@ -1,3 +1,4 @@
+import type {SafeShortcutId} from '../shared/protocol';
 import type {SavedDevice, TransportType} from '../shared/protocol';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
@@ -5,6 +6,8 @@ export type KeyboardLayoutId = 'qwerty' | 'azerty' | 'qwertz';
 export type MotionMode = 'air' | 'desk';
 export type ButtonSize = 'compact' | 'standard' | 'large';
 export type TransitionStyle = 'smooth' | 'instant';
+
+export type GestureAction = SafeShortcutId | 'none';
 
 export interface CursorhSettings {
   // Connection
@@ -35,6 +38,10 @@ export interface CursorhSettings {
   touchpadAcceleration: number;
   scrollSpeed: number;
   longPressDrag: boolean;
+  swipe3Up: GestureAction;
+  swipe3Down: GestureAction;
+  swipe3Left: GestureAction;
+  swipe3Right: GestureAction;
   naturalScroll: boolean;
 
   // Keyboard
@@ -80,6 +87,10 @@ export const DEFAULT_SETTINGS: CursorhSettings = {
   touchpadAcceleration: 1.25,
   scrollSpeed: 1.1,
   longPressDrag: true,
+  swipe3Up: 'task_view',
+  swipe3Down: 'show_desktop',
+  swipe3Left: 'alt_tab',
+  swipe3Right: 'alt_tab',
   naturalScroll: false,
 
   keyboardLayout: 'qwerty',

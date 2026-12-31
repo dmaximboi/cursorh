@@ -952,6 +952,24 @@ fn apply_input(
         }
         "shortcut" => {
             let id = p["id"].as_str().unwrap_or("");
+            let mac = cfg!(target_os = "macos");
+            let window_combo = match id {
+                "task_view" if mac => Some((Key::Control, Key::UpArrow)),
+                "task_view" => Some((Key::Meta, Key::Tab)),
+                "show_desktop" if mac => Some((Key::Meta, Key::F3)),
+                "show_desktop" => Some((Key::Meta, Key::Unicode('d'))),
+                "minimize" if mac => Some((Key::Meta, Key::Unicode('m'))),
+                "minimize" => Some((Key::Meta, Key::DownArrow)),
+                "maximize" if mac => Some((Key::Control, Key::Meta)),
+                "maximize" => Some((Key::Meta, Key::UpArrow)),
+                _ => None,
+            };
+            if let Some((modifier, key)) = window_combo {
+                e.key(modifier, Direction::Press).map_err(|x| x.to_string())?;
+                let clicked = e.key(key, Direction::Click).map_err(|x| x.to_string());
+                e.key(modifier, Direction::Release).map_err(|x| x.to_string())?;
+                clicked?;
+            }
             let key = match id {
                 "copy" => Some(Key::Unicode('c')),
                 "paste" => Some(Key::Unicode('v')),

@@ -35,6 +35,7 @@ import {MacroPadSurface} from './tools/MacroPadSurface';
 import {CustomDeckSurface} from './tools/CustomDeckSurface';
 
 interface ControlSurfaceProps {
+  locked?: boolean;
   connected: boolean;
   settings: CursorhSettings;
   nowPlaying: NowPlayingState | null;
@@ -56,6 +57,7 @@ const TOOL_TABS: Array<{
 ];
 
 export function ControlSurface({
+  locked,
   connected,
   settings,
   nowPlaying,
@@ -101,6 +103,7 @@ export function ControlSurface({
                 type="button"
                 role="tab"
                 aria-selected={active}
+                disabled={locked && !active}
                 onClick={() => {
                   if (active) return;
                   triggerHaptic(settings.haptics, 5);
@@ -115,7 +118,7 @@ export function ControlSurface({
               </button>
             );
           })}
-          {activeTool === 'media' && (
+          {activeTool === 'media' && !locked && (
             <button
               type="button"
               onClick={() => setActiveTool('deck')}

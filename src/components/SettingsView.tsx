@@ -565,6 +565,25 @@ export function SettingsView({
                 />
               </label>
 
+              <div className="pt-2 space-y-1">
+                <p className="text-xs font-semibold">Three-finger swipes</p>
+                {([['swipe3Up', 'Up'], ['swipe3Down', 'Down'], ['swipe3Left', 'Left'], ['swipe3Right', 'Right']] as const).map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between gap-3 text-xs py-1">
+                    <span>Swipe {label.toLowerCase()}</span>
+                    <select
+                      value={settings[key]}
+                      onChange={(e) => onUpdateSettings({[key]: e.target.value})}
+                      className="hw-well rounded-lg px-2 py-1.5 text-xs bg-[var(--surface-well)]"
+                    >
+                      <option value="none">Do nothing</option>
+                      {SAFE_SHORTCUTS.map((s) => (
+                        <option key={s.id} value={s.id}>{s.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+
               <div className="pt-2">
                 <ToggleRow
                   label="Long-press drag"
