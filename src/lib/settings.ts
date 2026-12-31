@@ -7,7 +7,13 @@ export type MotionMode = 'air' | 'desk';
 export type ButtonSize = 'compact' | 'standard' | 'large';
 export type TransitionStyle = 'smooth' | 'instant';
 
-export type GestureAction = SafeShortcutId | 'none';
+export type GestureAction =
+  | SafeShortcutId
+  | 'none'
+  | 'mouse:right'
+  | 'mouse:middle'
+  | 'mouse:double'
+  | `combo:${string}`;
 
 export interface CursorhSettings {
   // Connection
@@ -38,6 +44,7 @@ export interface CursorhSettings {
   touchpadAcceleration: number;
   scrollSpeed: number;
   longPressDrag: boolean;
+  buttonsOnTop: boolean;
   swipe3Up: GestureAction;
   swipe3Down: GestureAction;
   swipe3Left: GestureAction;
@@ -87,6 +94,7 @@ export const DEFAULT_SETTINGS: CursorhSettings = {
   touchpadAcceleration: 1.25,
   scrollSpeed: 1.1,
   longPressDrag: true,
+  buttonsOnTop: false,
   swipe3Up: 'task_view',
   swipe3Down: 'show_desktop',
   swipe3Left: 'alt_tab',

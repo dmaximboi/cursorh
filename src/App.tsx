@@ -9,6 +9,7 @@ import {
   QrCode,
   Lock,
   LockOpen,
+  Move,
 } from 'lucide-react';
 import type {SavedDevice, SurfaceId} from './shared/protocol';
 import {
@@ -23,6 +24,7 @@ import {
 import {detectCapabilities} from './lib/capabilities';
 import {triggerHaptic} from './lib/audioHaptics';
 import {useControllerTransport} from './hooks/useControllerTransport';
+import {Adjustable} from './components/Adjustable';
 import {HomeSurface} from './components/HomeSurface';
 import {KeyboardSurface} from './components/KeyboardSurface';
 import {MotionMouseSurface} from './components/MotionMouseSurface';
@@ -117,10 +119,12 @@ export default function App() {
 
   // Lock mode: stay on this tab so a stray touch can't switch away.
   const [locked, setLocked] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const navigateSurface = useCallback(
     (next: SurfaceId) => {
       if (locked || next === activeSurface) return;
+      setEditing(false);
       triggerHaptic(settings.haptics, 5);
       setActiveSurface(next);
       updateSettings({lastSurface: next});
@@ -225,13 +229,22 @@ export default function App() {
 
         <button
           type="button"
+          onClick={() => setEditing((v) => !v)}
+          aria-pressed={editing}
+          aria-label={editing ? 'Finish adjusting layout' : 'Adjust layout'}
+          className={`ml-auto h-8 w-8 shrink-0 rounded-xl flex items-center justify-center ${editing ? 'hw-cap-accent' : 'text-[var(--text-secondary)]'}`}
+        >
+          <Move className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
           onClick={() => {
             triggerHaptic(settings.haptics, 12);
             setLocked((v) => !v);
           }}
           aria-pressed={locked}
           aria-label={locked ? 'Unlock tabs' : 'Lock this tab'}
-          className={`ml-auto h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${locked ? 'hw-cap-accent' : 'text-[var(--text-secondary)]'}`}
+          className={`-ml-1 h-8 w-8 shrink-0 rounded-xl flex items-center justify-center ${locked ? 'hw-cap-accent' : 'text-[var(--text-secondary)]'}`}
         >
           {locked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
         </button>
@@ -248,7 +261,7 @@ export default function App() {
             ) : (
               <QrCode className="w-3.5 h-3.5" />
             )}
-            <span className="truncate max-w-[90px]">
+            <span className="hidden sm:inline truncate max-w-[90px]">
               {transport.isConnected && transport.hostInfo
                 ? transport.hostInfo.hostname
                 : transport.state === 'reconnecting'
@@ -329,6 +342,7 @@ export default function App() {
             className="h-full min-h-0 shrink-0 overflow-hidden"
             style={{width: `${100 / SURFACE_ORDER.length}%`}}
           >
+            <Adjustable id="keyboard" editing={editing && activeSurface === 'keyboard'}>
             <KeyboardSurface
               connected={transport.isConnected}
               isActive={activeSurface === 'keyboard'}
@@ -337,6 +351,7 @@ export default function App() {
               onSendInput={transport.sendInput}
               onReleaseAll={transport.releaseAll}
             />
+            </Adjustable>
           </div>
 
           <div
@@ -345,6 +360,7 @@ export default function App() {
             className="h-full min-h-0 shrink-0 overflow-hidden"
             style={{width: `${100 / SURFACE_ORDER.length}%`}}
           >
+            <Adjustable id="mouse" editing={editing && activeSurface === 'mouse'}>
             <MotionMouseSurface
               connected={transport.isConnected}
               settings={settings}
@@ -354,6 +370,7 @@ export default function App() {
               onQueueMove={transport.queueMouseMove}
               onReleaseAll={transport.releaseAll}
             />
+            </Adjustable>
           </div>
 
           <div
@@ -362,6 +379,7 @@ export default function App() {
             className="h-full min-h-0 shrink-0 overflow-hidden"
             style={{width: `${100 / SURFACE_ORDER.length}%`}}
           >
+            <Adjustable id="cursor" editing={editing && activeSurface === 'cursor'}>
             <PrecisionCursorSurface
               connected={transport.isConnected}
               settings={settings}
@@ -369,6 +387,7 @@ export default function App() {
               onQueueMove={transport.queueMouseMove}
               onTouchActiveChange={setTouchpadActive}
             />
+            </Adjustable>
           </div>
 
           <div
@@ -377,6 +396,7 @@ export default function App() {
             className="h-full min-h-0 shrink-0 overflow-hidden"
             style={{width: `${100 / SURFACE_ORDER.length}%`}}
           >
+            <Adjustable id="control" editing={editing && activeSurface === 'control'}>
             <ControlSurface
               locked={locked}
               connected={transport.isConnected}
@@ -385,6 +405,7 @@ export default function App() {
               onSendInput={transport.sendInput}
               onReleaseAll={transport.releaseAll}
             />
+            </Adjustable>
           </div>
         </div>
       </main>
@@ -460,6 +481,11 @@ export default function App() {
           capabilities={capabilities}
           onForgetDevice={handleForgetDevice}
           onDisconnectAll={transport.unpairCurrent}
+          onRemoveAll={() => {
+            void transport.unpairCurrent();
+            setSavedDevices([]);
+            saveSavedDevices([]);
+          }}
           onOpenConnect={() => {
             setSettingsOpen(false);
             setConnectOpen(true);

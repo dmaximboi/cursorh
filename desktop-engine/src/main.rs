@@ -1,9 +1,17 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+#[cfg(windows)]
+mod overlay;
+mod store;
+
 use axum::{
     extract::{
+        ConnectInfo, Request,
         ws::{Message, WebSocket, WebSocketUpgrade},
         State,
     },
     http::{header, HeaderMap, Method, StatusCode},
+    middleware::{self, Next},
     response::{Html, IntoResponse, Response},
     routing::{delete, get, post},
     Json, Router,
@@ -17,7 +25,10 @@ use std::{
     collections::{HashMap, HashSet},
     net::{IpAddr, SocketAddr},
     process::Command,
-    sync::{Arc, Mutex as StdMutex},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc, Mutex as StdMutex,
+    },
 };
 use tokio::sync::Mutex;
 use tower_http::cors::{Any, CorsLayer};
@@ -33,6 +44,14 @@ struct Device {
     token_hash: String,
     connected: bool,
     authenticated: bool,
+    links: u32,
+}
+
+static CONNECTED: AtomicUsize = AtomicUsize::new(0);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn phone_connected() -> bool {
+    CONNECTED.load(Ordering::Relaxed) > 0
 }
 
 struct Session {
@@ -197,7 +216,7 @@ async fn create_fresh_session(st: &Arc<AppState>) -> Session {
     for ip in &st.local_ips {
         println!("LAN endpoint: http://{}:{}", ip, PORT);
     }
-    println!("Keep this window open while connected.\n");
+    println!("Keep the engine running while connected.\n");
 
     let pin_hash = hash(&pin);
     let session = Session {
@@ -359,10 +378,27 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 <header>
   <div class="brand"><img src="/cursorh-logo-white.svg" alt="CURSORH"><span>CURSORH</span></div>
   <nav class="nav">
+    <button class="tab on" data-tab="pair">Pair</button>
+    <button class="tab" data-tab="devices">Devices</button>
+    <button class="tab" data-tab="cursor">Cursor</button>
     <span id="hostMeta">Desktop Engine</span>
     <a href="https://cursorh.vercel.app/download/android" target="_blank" rel="noreferrer">Get Android App ↗</a>
   </nav>
 </header>
+<style>
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;padding:6px 2px;cursor:pointer}
+.tab.on{color:var(--text);border-color:var(--blue)}
+.pane{display:none;width:min(640px,92vw);margin:24px auto}
+.pane h2{font-size:14px;margin:22px 0 8px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.line small{color:var(--muted)}
+.link{background:none;border:0;color:var(--blue);font:inherit;cursor:pointer;padding:4px 0}
+#splash{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:24px;z-index:9;animation:out .25s 1.75s forwards}
+#splash img{width:84px}
+#splash i{width:28px;height:28px;border-radius:50%;border:3px solid #ffffff22;border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes out{to{opacity:0;visibility:hidden}}
+</style>
+<div id="splash"><img src="/cursorh-logo-white.svg" alt=""><i></i></div>
 <main>
   <section class="card">
     <div class="qr-box" id="qr"></div>
@@ -387,6 +423,48 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
     </div>
   </section>
 </main>
+<section class="pane" id="p-devices">
+  <h2>Paired phones</h2><div id="paired"></div>
+  <p><button class="link" id="removeAll">Remove all phones and history</button></p>
+  <h2>Connection history</h2><div id="history"></div>
+  <p><button class="link" id="quit">Quit CURSORH (it otherwise keeps running when you close this window)</button></p>
+</section>
+<section class="pane" id="p-cursor">
+  <h2>Halo around the PC pointer</h2>
+  <p id="unsupported" hidden>The halo is available on Windows only for now.</p>
+  <form id="cursorForm">
+    <label class="line">Show while a phone is connected<input type="checkbox" name="enabled"></label>
+    <div class="line">Style<span><label><input type="radio" name="style" value="ring"> Ring</label> <label><input type="radio" name="style" value="dot"> Dot</label> <label><input type="radio" name="style" value="glow"> Glow</label></span></div>
+    <label class="line">Colour<input type="color" name="color"></label>
+    <label class="line">Size<input type="range" name="size" min="20" max="120"></label>
+    <label class="line">Breathing<input type="checkbox" name="breathe"></label>
+  </form>
+</section>
+<script>
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelector('main').style.display=t.dataset.tab==='pair'?'':'none';
+  ['devices','cursor'].forEach(n=>document.getElementById('p-'+n).style.display=t.dataset.tab===n?'block':'none');
+});
+const line=(left,small,action,run)=>{const r=document.createElement('div');r.className='line';const a=document.createElement('span');a.textContent=left+' ';const s=document.createElement('small');s.textContent=small;a.appendChild(s);r.appendChild(a);if(action){const b=document.createElement('button');b.className='link';b.textContent=action;b.onclick=run;r.appendChild(b)}return r};
+const lasted=ms=>{const s=Math.round(ms/1000);return s<60?s+'s':s<3600?Math.floor(s/60)+'m '+s%60+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'};
+const form=document.getElementById('cursorForm');let filled=false;
+async function saved(){
+  const d=await (await fetch('/api/saved',{cache:'no-store'})).json();
+  const paired=document.getElementById('paired'),history=document.getElementById('history');
+  paired.replaceChildren(...d.devices.map(x=>line(x.name,x.platform,'Remove',async()=>{await post('/api/devices/remove',{id:x.id});saved()})));
+  history.replaceChildren(...d.history.slice().reverse().map(x=>line(x.name,new Date(x.start).toLocaleString()+' · '+lasted(x.end-x.start))));
+  if(!d.devices.length)paired.textContent='No paired phones.';
+  if(!d.history.length)history.textContent='No connections yet.';
+  document.getElementById('unsupported').hidden=d.cursorSupported;
+  if(!filled){filled=true;const c=d.cursor;form.enabled.checked=c.enabled;form.breathe.checked=c.breathe;form.color.value=c.color;form.size.value=c.size;form.querySelector('[value='+c.style+']').checked=true}
+}
+form.oninput=()=>post('/api/cursor',{enabled:form.enabled.checked,breathe:form.breathe.checked,color:form.color.value,size:+form.size.value,style:form.querySelector('[name=style]:checked').value});
+document.getElementById('removeAll').onclick=async()=>{if(confirm('Remove every paired phone?')){await post('/api/devices/remove',{all:true,history:true});saved()}};
+document.getElementById('quit').onclick=async()=>{await post('/api/quit');document.body.textContent='CURSORH has stopped.'};
+saved();setInterval(saved,3000);
+</script>
 <script>
 const qrEl=document.getElementById('qr'),pinEl=document.getElementById('pin'),expEl=document.getElementById('expiry'),ipsEl=document.getElementById('ips'),devEl=document.getElementById('devices'),hostMeta=document.getElementById('hostMeta');
 async function load(){
@@ -408,7 +486,7 @@ async function load(){
     });
     devEl.innerHTML='';
     if(!d.devices||d.devices.length===0){devEl.innerHTML='<p>No mobile controller connected yet.</p>';}
-    else{d.devices.forEach(x=>{const row=document.createElement('div');row.className='dev';row.innerHTML='<span><i class="dot '+(x.connected?'on':'off')+'"></i>'+x.name+'</span><span style="color:var(--muted);font-size:11px">'+(x.connected?'Online':'Paired')+'</span>';devEl.appendChild(row)});}
+    else{d.devices.forEach(x=>{const row=document.createElement('div');row.className='dev';row.innerHTML='<span><i class="dot '+(x.connected?'on':'off')+'"></i></span><span style="color:var(--muted);font-size:11px">'+(x.connected?'Online':'Paired')+'</span>';row.firstChild.append(x.name);devEl.appendChild(row)});}
   }catch{expEl.textContent='Waiting for desktop engine…'}
 }
 document.getElementById('regenBtn').onclick=async()=>{await fetch('/api/pair/create',{method:'POST'});await load();};
@@ -514,6 +592,7 @@ async fn verify_pair(
             token_hash: hash(&token),
             connected: false,
             authenticated: false,
+            links: 0,
         },
     );
     Ok((
@@ -579,6 +658,11 @@ async fn revoke_pair(
         ));
     }
     s.devices.remove(did);
+    store::update(|data| {
+        if let Some(list) = data["devices"].as_array_mut() {
+            list.retain(|d| d["id"] != did);
+        }
+    });
     Ok((StatusCode::OK, Json(json!({ "revoked": 1 }))))
 }
 
@@ -620,6 +704,9 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
                 if let Some(dev) = s.devices.get_mut(id) {
                     dev.authenticated = true;
                     dev.connected = true;
+                    dev.links += 1;
+                    s.expires = u64::MAX;
+                    remember(&sid, id, dev);
                 }
             }
             found
@@ -653,17 +740,52 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
         .await;
 
     let mut last_seq = 0u64;
+    let started = now();
+    CONNECTED.fetch_add(1, Ordering::Relaxed);
+    let visit = random_hex(6);
+    let mut saved_at = started;
+    let name = st.sessions.lock().await.get(&sid).and_then(|s| s.devices.get(&did)).map(|d| d.name.clone());
+    store::update(|data| {
+        if let Some(history) = data["history"].as_array_mut() {
+            history.push(json!({"visit": visit, "name": name, "start": started, "end": started}));
+            let extra = history.len().saturating_sub(100);
+            history.drain(..extra);
+        }
+    });
     let mut held_keys: HashSet<Key> = HashSet::new();
     let mut scroll_rem_x = 0.0_f64;
     let mut scroll_rem_y = 0.0_f64;
 
-    while let Some(Ok(msg)) = socket.recv().await {
+    // A sleeping phone can vanish without closing, so give up on silence.
+    while let Ok(Some(Ok(msg))) =
+        tokio::time::timeout(std::time::Duration::from_secs(90), socket.recv()).await
+    {
         match msg {
             Message::Text(raw) => {
                 let Ok(v) = serde_json::from_str::<Value>(&raw) else {
                     continue;
                 };
                 if v["type"] == "ping" {
+                    // Saved now and then so a shutdown keeps the duration.
+                    if now() - saved_at > 30_000 {
+                        saved_at = now();
+                        end_visit(&visit);
+                    }
+                    let known = st
+                        .sessions
+                        .lock()
+                        .await
+                        .get(&sid)
+                        .is_some_and(|s| s.devices.contains_key(&did));
+                    if !known {
+                        let _ = socket
+                            .send(Message::Text(
+                                json!({"v":PROTOCOL,"type":"device_revoked","reason":"This phone was removed on the desktop."})
+                                    .to_string(),
+                            ))
+                            .await;
+                        break;
+                    }
                     let _ = socket
                         .send(Message::Text(
                             json!({"v":PROTOCOL,"type":"pong","t":v["t"]}).to_string(),
@@ -713,9 +835,143 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
     let mut sessions = st.sessions.lock().await;
     if let Some(s) = sessions.get_mut(&sid) {
         if let Some(dev) = s.devices.get_mut(&did) {
-            dev.connected = false;
+            dev.links = dev.links.saturating_sub(1);
+            dev.connected = dev.links > 0;
         }
     }
+    drop(sessions);
+    CONNECTED.fetch_sub(1, Ordering::Relaxed);
+    end_visit(&visit);
+}
+
+fn end_visit(visit: &str) {
+    store::update(|data| {
+        for entry in data["history"].as_array_mut().into_iter().flatten() {
+            if entry["visit"] == visit {
+                entry["end"] = json!(now());
+            }
+        }
+    });
+}
+
+fn remember(sid: &str, id: &str, dev: &Device) {
+    store::update(|data| {
+        if let Some(list) = data["devices"].as_array_mut() {
+            list.retain(|d| d["id"] != id);
+            list.push(json!({"sid": sid, "id": id, "name": dev.name, "platform": dev.platform, "tokenHash": dev.token_hash}));
+            let extra = list.len().saturating_sub(20);
+            list.drain(..extra);
+        }
+    });
+}
+
+/// Rebuild sessions for phones paired in an earlier run.
+async fn restore(st: &Arc<AppState>) {
+    let data = store::read();
+    let mut sessions = st.sessions.lock().await;
+    for d in data["devices"].as_array().into_iter().flatten() {
+        let (Some(sid), Some(id), Some(token_hash)) =
+            (d["sid"].as_str(), d["id"].as_str(), d["tokenHash"].as_str())
+        else {
+            continue;
+        };
+        let session = sessions.entry(sid.to_string()).or_insert_with(|| Session {
+            id: sid.to_string(),
+            pin: String::new(),
+            pin_hash: String::new(),
+            pin_expires: 0,
+            attempts: 0,
+            host_name: String::new(),
+            host_os: String::new(),
+            expires: u64::MAX,
+            consumed: true,
+            qr_payload: String::new(),
+            devices: HashMap::new(),
+        });
+        session.devices.insert(
+            id.to_string(),
+            Device {
+                name: d["name"].as_str().unwrap_or("Phone").to_string(),
+                platform: d["platform"].as_str().unwrap_or("Android").to_string(),
+                token_hash: token_hash.to_string(),
+                connected: false,
+                authenticated: true,
+                links: 0,
+            },
+        );
+    }
+}
+
+/// The dashboard shows the pairing code, so only this computer may use it.
+async fn local_only(
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    request: Request,
+    next: Next,
+) -> Response {
+    let allowed = [format!("127.0.0.1:{PORT}"), format!("localhost:{PORT}")];
+    let (host_ok, origin_ok) = {
+        let value = |name| request.headers().get(name).and_then(|h| h.to_str().ok());
+        (
+            value(header::HOST).is_some_and(|h| allowed.iter().any(|a| a == h)),
+            value(header::ORIGIN)
+                .is_none_or(|o| allowed.iter().any(|a| o == format!("http://{a}"))),
+        )
+    };
+    if peer.ip().is_loopback() && host_ok && origin_ok {
+        next.run(request).await
+    } else {
+        StatusCode::FORBIDDEN.into_response()
+    }
+}
+
+async fn saved_data() -> Json<Value> {
+    let mut data = store::read();
+    for d in data["devices"].as_array_mut().into_iter().flatten() {
+        if let Some(o) = d.as_object_mut() {
+            o.remove("tokenHash");
+            o.remove("sid");
+        }
+    }
+    data["cursorSupported"] = json!(cfg!(windows));
+    Json(data)
+}
+
+async fn remove_devices(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> StatusCode {
+    let all = body["all"].as_bool().unwrap_or(false);
+    let id = body["id"].as_str().unwrap_or("");
+    for s in st.sessions.lock().await.values_mut() {
+        s.devices.retain(|did, _| !all && did != id);
+    }
+    store::update(|data| {
+        if let Some(list) = data["devices"].as_array_mut() {
+            list.retain(|d| !all && d["id"] != id);
+        }
+        if body["history"].as_bool().unwrap_or(false) {
+            data["history"] = json!([]);
+        }
+    });
+    StatusCode::NO_CONTENT
+}
+
+async fn save_cursor(Json(body): Json<Value>) -> StatusCode {
+    store::update(|data| {
+        data["cursor"] = json!({
+            "enabled": body["enabled"].as_bool().unwrap_or(true),
+            "style": match body["style"].as_str() { Some("dot") => "dot", Some("glow") => "glow", _ => "ring" },
+            "color": body["color"].as_str().filter(|c| c.len() == 7).unwrap_or("#2878f0"),
+            "size": body["size"].as_f64().unwrap_or(46.0).clamp(20.0, 120.0),
+            "breathe": body["breathe"].as_bool().unwrap_or(true)
+        });
+    });
+    StatusCode::NO_CONTENT
+}
+
+async fn quit() -> StatusCode {
+    tokio::spawn(async {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        std::process::exit(0);
+    });
+    StatusCode::NO_CONTENT
 }
 
 fn map_key(key: &str, code: &str) -> Option<Key> {
@@ -1023,6 +1279,21 @@ fn apply_input(
                 }
             }
         }
+        "combo" => {
+            let keys: Vec<Key> = p["keys"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(4)
+                .filter_map(|k| map_key(k.as_str().unwrap_or(""), ""))
+                .collect();
+            for key in &keys {
+                e.key(*key, Direction::Press).map_err(|x| x.to_string())?;
+            }
+            for key in keys.iter().rev() {
+                e.key(*key, Direction::Release).map_err(|x| x.to_string())?;
+            }
+        }
         "release_all" => release_all(e, held_keys),
         "gamepad" => apply_gamepad(e, held_keys, p)?,
         "media" => apply_media(e, p["command"].as_str().unwrap_or(""))?,
@@ -1076,6 +1347,20 @@ fn apply_input(
 fn open_local_dashboard(url: &str) {
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
+        const NO_WINDOW: u32 = 0x0800_0000;
+        let app = format!("--app={url}");
+        let opened = Command::new("cmd")
+            .args(["/C", "start", "", "msedge", &app])
+            .creation_flags(NO_WINDOW)
+            .status()
+            .is_ok_and(|s| s.success());
+        if opened {
+            return;
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
         let _ = Command::new("cmd").args(["/C", "start", "", url]).spawn();
     }
     #[cfg(target_os = "macos")]
@@ -1112,16 +1397,23 @@ async fn main() {
         .allow_methods([Method::GET, Method::POST, Method::DELETE, Method::OPTIONS])
         .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
 
-    let app = Router::new()
+    let admin = Router::new()
         .route("/", get(desktop_dashboard))
-        .route("/cursorh-logo-white.svg", get(logo_svg))
-        .route("/api/health", get(health))
         .route("/api/status", get(status_json))
         .route("/api/pair/create", post(create_pair))
+        .route("/api/saved", get(saved_data))
+        .route("/api/devices/remove", post(remove_devices))
+        .route("/api/cursor", post(save_cursor))
+        .route("/api/quit", post(quit))
+        .route_layer(middleware::from_fn(local_only));
+    let app = Router::new()
+        .route("/cursorh-logo-white.svg", get(logo_svg))
+        .route("/api/health", get(health))
         .route("/api/pair/verify", post(verify_pair))
         .route("/api/discover", get(discover))
         .route("/api/pair/revoke", delete(revoke_pair))
         .route("/ws", get(ws_route))
+        .merge(admin)
         .with_state(st.clone())
         .layer(cors);
 
@@ -1132,11 +1424,21 @@ async fn main() {
     );
     println!("Native mouse and keyboard input is initialised. Allow private-network access if prompted.");
     let listener = tokio::net::TcpListener::bind(addr)
-        .await
-        .expect("Port 47832 is unavailable");
+        .await;
+    let dashboard = format!("http://127.0.0.1:{}", PORT);
+    let Ok(listener) = listener else {
+        // Already running in the background: just show its window again.
+        open_local_dashboard(&dashboard);
+        return;
+    };
+    store::load();
+    restore(&st).await;
+    #[cfg(windows)]
+    overlay::start();
     let _ = create_fresh_session(&st).await;
     open_local_dashboard(&format!("http://127.0.0.1:{}", PORT));
-    if let Err(e) = axum::serve(listener, app).await {
+    let service = app.into_make_service_with_connect_info::<SocketAddr>();
+    if let Err(e) = axum::serve(listener, service).await {
         eprintln!("Engine stopped: {e}");
     }
 }

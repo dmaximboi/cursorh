@@ -42,6 +42,27 @@ jobs:
         run: |
           mkdir -p dist
           cp "desktop-engine/target/release/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
+      - name: Bundle macOS app (opens without a Terminal window)
+        if: runner.os == 'macOS'
+        run: |
+          APP=bundle/CURSORH.app/Contents
+          mkdir -p "$APP/MacOS" "$APP/Resources" icon.iconset
+          cp desktop-engine/target/release/cursorh-engine "$APP/MacOS/CURSORH"
+          for s in 16 32 128 256; do sips -z $s $s desktop-engine/assets/icon.png --out icon.iconset/icon_${s}x${s}.png; done
+          iconutil -c icns icon.iconset -o "$APP/Resources/CURSORH.icns"
+          cat > "$APP/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>CFBundleExecutable</key><string>CURSORH</string>
+            <key>CFBundleIdentifier</key><string>app.cursorh.desktop</string>
+            <key>CFBundleName</key><string>CURSORH</string>
+            <key>CFBundleIconFile</key><string>CURSORH</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSUIElement</key><true/>
+          </dict></plist>
+          PLIST
+          codesign --force --deep -s - bundle/CURSORH.app
+          ditto -c -k --keepParent bundle/CURSORH.app dist/CURSORH-macOS.zip
       - uses: actions/upload-artifact@v4
         with:
           name: CURSORH-Desktop-${{ matrix.name }}
@@ -55,6 +76,6 @@ jobs:
           prerelease: true
           make_latest: false
           overwrite_files: true
-          files: dist/${{ matrix.asset }}
+          files: dist/*
           body: "Native CURSORH desktop engine. Run the executable and scan its one-time QR code from CURSORH Mobile. The local HTTP/WebSocket link is authenticated but not end-to-end encrypted; use a trusted private network."
 

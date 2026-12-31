@@ -1,3 +1,4 @@
+import type {GestureAction} from '../lib/settings';
 import {useState} from 'react';
 import {
   ArrowLeft,
@@ -56,6 +57,7 @@ interface SettingsViewProps {
   capabilities: RuntimeCapabilities;
   onForgetDevice: (id: string) => void;
   onDisconnectAll: () => void;
+  onRemoveAll: () => void;
   onOpenConnect: () => void;
   appVersion: string;
   updateAvailable: {version:string;url:string}|null;
@@ -124,6 +126,7 @@ export function SettingsView({
   capabilities,
   onForgetDevice,
   onDisconnectAll,
+  onRemoveAll,
   onOpenConnect,
   appVersion,
   updateAvailable,
@@ -241,6 +244,15 @@ export function SettingsView({
                   <p className="text-xs text-[var(--text-muted)]">No saved computers yet.</p>
                 ) : (
                   <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm('Remove every saved computer from this phone?')) onRemoveAll();
+                      }}
+                      className="text-xs text-[#2878f0] underline underline-offset-4 py-1"
+                    >
+                      Remove all pairings
+                    </button>
                     {savedDevices.map((dev) => (
                       <div
                         key={dev.id}
@@ -568,23 +580,22 @@ export function SettingsView({
               <div className="pt-2 space-y-1">
                 <p className="text-xs font-semibold">Three-finger swipes</p>
                 {([['swipe3Up', 'Up'], ['swipe3Down', 'Down'], ['swipe3Left', 'Left'], ['swipe3Right', 'Right']] as const).map(([key, label]) => (
-                  <label key={key} className="flex items-center justify-between gap-3 text-xs py-1">
-                    <span>Swipe {label.toLowerCase()}</span>
-                    <select
-                      value={settings[key]}
-                      onChange={(e) => onUpdateSettings({[key]: e.target.value})}
-                      className="hw-well rounded-lg px-2 py-1.5 text-xs bg-[var(--surface-well)]"
-                    >
-                      <option value="none">Do nothing</option>
-                      {SAFE_SHORTCUTS.map((s) => (
-                        <option key={s.id} value={s.id}>{s.label}</option>
-                      ))}
-                    </select>
-                  </label>
+                  <GestureRow
+                    key={key}
+                    label={`Swipe ${label.toLowerCase()}`}
+                    value={settings[key]}
+                    onChange={(value) => onUpdateSettings({[key]: value})}
+                  />
                 ))}
               </div>
 
               <div className="pt-2">
+                <ToggleRow
+                  label="Mouse buttons at the top"
+                  description="Put Left and Right Click above the touchpad"
+                  checked={settings.buttonsOnTop}
+                  onChange={(buttonsOnTop) => onUpdateSettings({buttonsOnTop})}
+                />
                 <ToggleRow
                   label="Long-press drag"
                   description="Hold finger still for 380 ms on touchpad to start dragging"
@@ -818,6 +829,40 @@ export function SettingsView({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function GestureRow({label, value, onChange}: {label: string; value: string; onChange: (v: GestureAction) => void}) {
+  const custom = value.startsWith('combo:');
+  return (
+    <div className="flex items-center justify-between gap-3 text-xs py-1 flex-wrap">
+      <span>{label}</span>
+      <select
+        aria-label={label}
+        value={custom ? 'custom' : value}
+        onChange={(e) => onChange((e.target.value === 'custom' ? 'combo:' : e.target.value) as GestureAction)}
+        className="hw-well rounded-lg px-2 py-1.5 text-xs bg-[var(--surface-well)]"
+      >
+        <option value="none">Do nothing</option>
+        <option value="mouse:right">Right click</option>
+        <option value="mouse:middle">Middle click</option>
+        <option value="mouse:double">Double click</option>
+        {SAFE_SHORTCUTS.map((s) => (
+          <option key={s.id} value={s.id}>{s.label}</option>
+        ))}
+        <option value="custom">My own keys…</option>
+      </select>
+      {custom && (
+        <input
+          aria-label={`${label} keys`}
+          value={value.slice(6)}
+          onChange={(e) => onChange(`combo:${e.target.value}`)}
+          placeholder="e.g. ctrl+shift+esc"
+          autoCapitalize="none"
+          className="hw-well rounded-lg px-2 py-1.5 text-xs w-full"
+        />
+      )}
     </div>
   );
 }

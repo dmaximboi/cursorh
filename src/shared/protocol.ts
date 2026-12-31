@@ -310,6 +310,7 @@ export type InputPayload =
   | { type: 'display'; action: DisplayAction; value?: number; mode?: DisplayMode }
   | { type: 'system'; action: SystemAction; value?: number }
   | { type: 'calibrate'; neutralAlpha: number; neutralBeta: number; neutralGamma: number }
+  | { type: 'combo'; keys: string[] }
   | { type: 'release_all' };
 
 export interface NowPlayingState {

@@ -1,5 +1,5 @@
 import {useRef, useState} from 'react';
-import type {InputPayload, MotionSource} from '../shared/protocol';
+import type {InputPayload, MotionSource, SafeShortcutId} from '../shared/protocol';
 import type {CursorhSettings} from '../lib/settings';
 import {triggerHaptic, triggerMechanicalClick} from '../lib/audioHaptics';
 
@@ -165,10 +165,15 @@ export function PrecisionCursorSurface({
         const id = Math.abs(x) > Math.abs(y)
           ? (x < 0 ? settings.swipe3Left : settings.swipe3Right)
           : (y < 0 ? settings.swipe3Up : settings.swipe3Down);
-        if (id !== 'none') {
-          feedback(1.1, 12);
-          onSendInput({type: 'shortcut', id});
-        }
+        if (id === 'none') return;
+        feedback(1.1, 12);
+        if (id === 'mouse:right') onSendInput({type: 'mouse_button', button: 'right', action: 'click'});
+        else if (id === 'mouse:middle') onSendInput({type: 'mouse_button', button: 'middle', action: 'click'});
+        else if (id === 'mouse:double') onSendInput({type: 'mouse_button', button: 'left', action: 'dblclick'});
+        else if (id.startsWith('combo:')) {
+          const keys = id.slice(6).split('+').map((k) => k.trim().toLowerCase()).filter(Boolean);
+          if (keys.length) onSendInput({type: 'combo', keys: keys.map((k) => (k === 'win' || k === 'cmd' ? 'meta' : k))});
+        } else onSendInput({type: 'shortcut', id: id as SafeShortcutId});
         return;
       }
 
@@ -189,7 +194,7 @@ export function PrecisionCursorSurface({
 
   return (
     <div className="h-full w-full flex flex-col px-3 sm:px-6 py-2 sm:py-3 max-w-5xl mx-auto overflow-hidden">
-      <div className="flex items-baseline justify-between gap-3 mb-2 shrink-0">
+      <div className={`flex items-baseline justify-between gap-3 mb-2 shrink-0 ${settings.buttonsOnTop ? '-order-2' : ''}`}>
         <div className="min-w-0">
           <h2 className="font-display text-base sm:text-lg font-semibold tracking-tight truncate">
             Precision Cursor
@@ -231,7 +236,7 @@ export function PrecisionCursorSurface({
       </div>
 
       {/* Discreet hardware Left / Right mouse buttons */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 mt-2 sm:mt-3 shrink-0">
+      <div className={`grid grid-cols-2 gap-2.5 sm:gap-3 shrink-0 ${settings.buttonsOnTop ? '-order-1 mb-2' : 'mt-2 sm:mt-3'}`}>
         <button
           type="button"
           onPointerDown={(e) => {
