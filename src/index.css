@@ -189,3 +189,8 @@ input[type="range"].hw-slider::-moz-range-thumb {
     transition: none;
   }
 }
+
+@keyframes eq {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}

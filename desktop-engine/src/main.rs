@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod media;
+#[cfg(windows)]
 mod overlay;
 mod store;
 
@@ -48,6 +50,17 @@ struct Device {
 }
 
 static CONNECTED: AtomicUsize = AtomicUsize::new(0);
+
+/// The latest "now playing", with a number that grows on each change.
+static MEDIA: StdMutex<(u64, Value)> = StdMutex::new((0, Value::Null));
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn set_media(state: Value) {
+    let mut media = MEDIA.lock().unwrap();
+    if media.1 != state {
+        *media = (media.0 + 1, state);
+    }
+}
 
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn phone_connected() -> bool {
@@ -818,6 +831,7 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
         .await;
 
     let mut last_seq = 0u64;
+    let mut media_sent = 0u64;
     let started = now();
     CONNECTED.fetch_add(1, Ordering::Relaxed);
     let visit = random_hex(6);
@@ -842,6 +856,16 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
         // The same phone reconnected on a newer socket.
         if !owns_slot(conn) {
             break;
+        }
+        // Phones ping every few seconds, so this arrives soon after a change.
+        let changed = {
+            let media = MEDIA.lock().unwrap();
+            (media.0 != media_sent).then(|| media.clone())
+        };
+        if let Some((version, state)) = changed {
+            media_sent = version;
+            let text = json!({"v":PROTOCOL,"type":"media_state","state":state}).to_string();
+            let _ = socket.send(Message::Text(text)).await;
         }
         match msg {
             Message::Text(raw) => {
@@ -1527,6 +1551,8 @@ async fn main() {
     restore(&st).await;
     #[cfg(windows)]
     overlay::start();
+    #[cfg(windows)]
+    media::start();
     let _ = create_fresh_session(&st).await;
     open_local_dashboard(&format!("http://127.0.0.1:{}", PORT));
     let service = app.into_make_service_with_connect_info::<SocketAddr>();

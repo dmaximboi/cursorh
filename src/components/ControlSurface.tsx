@@ -155,7 +155,25 @@ export function ControlSurface({
                     </>
                   ) : (
                     <div className="flex flex-col items-center gap-2 text-[var(--text-muted)]">
-                      <MediaIcon className="w-8 h-8 sm:w-9 sm:h-9 opacity-45" />
+                      {isPlaying && nowPlaying?.kind !== 'audio' ? (
+                        <div className="flex items-end gap-1.5 h-10" aria-hidden="true">
+                          {[0, 0.3, 0.15, 0.45, 0.2].map((delay) => (
+                            <span
+                              key={delay}
+                              className="w-1.5 h-full rounded-full bg-[#2878f0] origin-bottom animate-[eq_0.9s_ease-in-out_infinite_alternate]"
+                              style={{animationDelay: `-${delay * 2}s`}}
+                            />
+                          ))}
+                        </div>
+                      ) : nowPlaying?.kind === 'audio' ? (
+                        <div
+                          className={`w-20 h-20 rounded-full border border-[var(--border-hairline)] flex items-center justify-center ${isPlaying ? 'animate-pulse' : ''}`}
+                        >
+                          <Music className="w-9 h-9" />
+                        </div>
+                      ) : (
+                        <MediaIcon className="w-8 h-8 sm:w-9 sm:h-9 opacity-45" />
+                      )}
                       <span className="text-xs px-4 text-center truncate max-w-full">
                         {nowPlaying?.title ? nowPlaying.title : 'Nothing playing'}
                       </span>
