@@ -753,6 +753,7 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
         }
     });
     let mut held_keys: HashSet<Key> = HashSet::new();
+    let mut move_rem = (0.0_f64, 0.0_f64);
     let mut scroll_rem_x = 0.0_f64;
     let mut scroll_rem_y = 0.0_f64;
 
@@ -810,6 +811,7 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
                         &mut input,
                         &v["payload"],
                         &mut held_keys,
+                        &mut move_rem,
                         &mut scroll_rem_x,
                         &mut scroll_rem_y,
                     )
@@ -1144,15 +1146,21 @@ fn apply_input(
     e: &mut Enigo,
     p: &Value,
     held_keys: &mut HashSet<Key>,
+    move_rem: &mut (f64, f64),
     scroll_rem_x: &mut f64,
     scroll_rem_y: &mut f64,
 ) -> Result<(), String> {
     match p["type"].as_str().unwrap_or("") {
         "mouse_move" => {
-            let x = p["dx"].as_f64().unwrap_or(0.0).round() as i32;
-            let y = p["dy"].as_f64().unwrap_or(0.0).round() as i32;
-            e.move_mouse(x, y, Coordinate::Rel)
-                .map_err(|x| x.to_string())?;
+            // Carry the fraction over, or slow movements round away to nothing.
+            move_rem.0 += p["dx"].as_f64().unwrap_or(0.0).clamp(-4000.0, 4000.0);
+            move_rem.1 += p["dy"].as_f64().unwrap_or(0.0).clamp(-4000.0, 4000.0);
+            let (x, y) = (move_rem.0.trunc(), move_rem.1.trunc());
+            *move_rem = (move_rem.0 - x, move_rem.1 - y);
+            if x != 0.0 || y != 0.0 {
+                e.move_mouse(x as i32, y as i32, Coordinate::Rel)
+                    .map_err(|x| x.to_string())?;
+            }
         }
         "mouse_button" => {
             let button = match p["button"].as_str().unwrap_or("left") {
@@ -1438,7 +1446,7 @@ async fn main() {
     let _ = create_fresh_session(&st).await;
     open_local_dashboard(&format!("http://127.0.0.1:{}", PORT));
     let service = app.into_make_service_with_connect_info::<SocketAddr>();
-    if let Err(e) = axum::serve(listener, service).await {
+    if let Err(e) = axum::serve(listener, service).tcp_nodelay(true).await {
         eprintln!("Engine stopped: {e}");
     }
 }

@@ -60,7 +60,8 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [endpointUrl, setEndpointUrl] = useState<string>('');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
-  const [packetsSent, setPacketsSent] = useState<number>(0);
+  // A ref, not state: one update per pointer message must not redraw the app.
+  const packetsRef = useRef(0);
   const [discoveredHosts, setDiscoveredHosts] = useState<ActiveHostSessionSummary[]>([]);
   const [isDiscovering, setIsDiscovering] = useState<boolean>(false);
   const [lastDisconnectReason, setLastDisconnectReason] = useState<string | null>(null);
@@ -119,7 +120,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
         payload,
       });
       if (ok) {
-        setPacketsSent((prev) => prev + 1);
+        packetsRef.current += 1;
       }
       return ok;
     },
@@ -620,7 +621,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     sessionId,
     endpointUrl,
     latencyMs,
-    packetsSent,
+    packetsSent: packetsRef.current,
     errorMessage,
     lastDisconnectReason,
     discoveredHosts,

@@ -1,3 +1,4 @@
+import {SensitivitySlider} from './SensitivitySlider';
 import {useRef, useState} from 'react';
 import type {InputPayload, MotionSource, SafeShortcutId} from '../shared/protocol';
 import type {CursorhSettings} from '../lib/settings';
@@ -7,6 +8,7 @@ interface PrecisionCursorSurfaceProps {
   connected: boolean;
   settings: CursorhSettings;
   onSendInput: (payload: InputPayload) => boolean;
+  onUpdateSettings: (patch: Partial<CursorhSettings>) => void;
   onQueueMove: (dx: number, dy: number, source: MotionSource) => void;
   onTouchActiveChange: (active: boolean) => void;
 }
@@ -23,6 +25,7 @@ export function PrecisionCursorSurface({
   connected,
   settings,
   onSendInput,
+  onUpdateSettings,
   onQueueMove,
   onTouchActiveChange,
 }: PrecisionCursorSurfaceProps) {
@@ -209,9 +212,7 @@ export function PrecisionCursorSurface({
               : 'Offline · Connect to drive cursor'}
           </p>
         </div>
-        <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap shrink-0">
-          {settings.touchpadSensitivity.toFixed(1)}×
-        </span>
+        
       </div>
 
       {/* Main spacious anodized touchpad */}
@@ -236,6 +237,8 @@ export function PrecisionCursorSurface({
       </div>
 
       {/* Discreet hardware Left / Right mouse buttons */}
+      <SensitivitySlider value={settings.touchpadSensitivity} onChange={(touchpadSensitivity) => onUpdateSettings({touchpadSensitivity})} />
+
       <div className={`grid grid-cols-2 gap-2.5 sm:gap-3 shrink-0 ${settings.buttonsOnTop ? '-order-1 mb-2' : 'mt-2 sm:mt-3'}`}>
         <button
           type="button"

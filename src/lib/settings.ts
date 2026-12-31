@@ -44,6 +44,8 @@ export interface CursorhSettings {
   touchpadAcceleration: number;
   scrollSpeed: number;
   longPressDrag: boolean;
+  autoTilt: boolean;
+  landscapeSurface: 'keyboard' | 'control' | 'cursor';
   buttonsOnTop: boolean;
   swipe3Up: GestureAction;
   swipe3Down: GestureAction;
@@ -94,6 +96,8 @@ export const DEFAULT_SETTINGS: CursorhSettings = {
   touchpadAcceleration: 1.25,
   scrollSpeed: 1.1,
   longPressDrag: true,
+  autoTilt: true,
+  landscapeSurface: 'keyboard',
   buttonsOnTop: false,
   swipe3Up: 'task_view',
   swipe3Down: 'show_desktop',

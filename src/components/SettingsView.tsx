@@ -153,7 +153,7 @@ export function SettingsView({
   return (
     <div className="fixed inset-0 z-40 hw-canvas flex flex-col">
       {/* Header */}
-      <header className="h-12 px-3 sm:px-5 flex items-center justify-between border-b border-[var(--border-hairline)] shrink-0">
+      <header className="box-content h-10 pt-[max(env(safe-area-inset-top),24px)] md:box-border md:h-12 md:pt-0 px-3 sm:px-5 flex items-center justify-between border-b border-[var(--border-hairline)] shrink-0">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -375,6 +375,23 @@ export function SettingsView({
                 onChange={(surfaceTexture) => onUpdateSettings({surfaceTexture})}
               />
               <ToggleRow
+                label="Auto tilt"
+                description="Turn the phone sideways to open your landscape screen, upright to return. Needs auto-rotate on."
+                checked={settings.autoTilt}
+                onChange={(autoTilt) => onUpdateSettings({autoTilt})}
+              />
+              {settings.autoTilt && (
+                <div className="flex gap-4 text-xs py-1" role="radiogroup" aria-label="Sideways screen">
+                  <span>Sideways opens</span>
+                  {([['keyboard', 'Keyboard'], ['control', 'Game and controls'], ['cursor', 'Cursor']] as const).map(([id, label]) => (
+                    <label key={id} className="flex items-center gap-1">
+                      <input type="radio" checked={settings.landscapeSurface === id} onChange={() => onUpdateSettings({landscapeSurface: id})} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
+              <ToggleRow
                 label="Restore last surface on launch"
                 description="Return directly to your last active peripheral instead of Home"
                 checked={settings.restoreLastSurface}
@@ -385,31 +402,6 @@ export function SettingsView({
 
           {section === 'mouse' && (
             <div className="hw-panel rounded-xl p-3.5 sm:p-4 space-y-3.5 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-hairline)]">
-                <div>
-                  <div className="text-sm font-medium">Motion mode</div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    Air orientation sensor or rear camera optical flow
-                  </div>
-                </div>
-                <div className="inline-flex p-1 rounded-lg hw-well gap-1">
-                  {(['air', 'desk'] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => onUpdateSettings({motionMode: m})}
-                      className={`px-3 h-8 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
-                        settings.motionMode === m
-                          ? 'bg-[var(--surface-cap)] text-[var(--text-primary)] shadow-sm'
-                          : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {m === 'air' ? 'Air Mouse' : 'Desk Optical'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <label className="block space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-sm font-medium">Air Mouse sensitivity</span>
@@ -428,42 +420,6 @@ export function SettingsView({
                 />
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block space-y-1.5">
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-secondary)]">Smoothing</span>
-                    <span className="font-mono tabular-nums">
-                      {Math.round(settings.airSmoothing * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={0.85}
-                    step={0.05}
-                    value={settings.airSmoothing}
-                    onChange={(e) => onUpdateSettings({airSmoothing: Number(e.target.value)})}
-                    className="hw-slider w-full"
-                  />
-                </label>
-                <label className="block space-y-1.5">
-                  <div className="flex justify-between">
-                    <span className="text-[var(--text-secondary)]">Dead zone</span>
-                    <span className="font-mono tabular-nums">
-                      {settings.airDeadZone.toFixed(2)}°
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1.0}
-                    step={0.02}
-                    value={settings.airDeadZone}
-                    onChange={(e) => onUpdateSettings({airDeadZone: Number(e.target.value)})}
-                    className="hw-slider w-full"
-                  />
-                </label>
-              </div>
 
               <div className="flex items-center gap-2 pb-1">
                 <button

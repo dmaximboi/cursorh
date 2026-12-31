@@ -1,3 +1,5 @@
+import {App as CapacitorApp} from '@capacitor/app';
+import {Capacitor} from '@capacitor/core';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Home,
@@ -132,8 +134,48 @@ export default function App() {
     [activeSurface, locked, settings.haptics, updateSettings],
   );
 
+  // Auto tilt: sideways opens the chosen screen; upright returns to where you were.
+  const portraitSurface = useRef<SurfaceId>(activeSurface);
+  const surfaceRef = useRef<SurfaceId>(activeSurface);
+  surfaceRef.current = activeSurface;
+  const navigateRef = useRef(navigateSurface);
+  navigateRef.current = navigateSurface;
+  useEffect(() => {
+    if (!settings.autoTilt) return;
+    const landscape = window.matchMedia('(orientation: landscape)');
+    const turn = () => {
+      // The on-screen keyboard shrinks the page and can look like a rotation.
+      if (document.activeElement?.matches('input, textarea')) return;
+      if (landscape.matches) {
+        portraitSurface.current = surfaceRef.current;
+        // The game pad is already sideways, so turning the phone keeps it open.
+        navigateRef.current(surfaceRef.current === 'control' ? 'control' : settings.landscapeSurface);
+      } else {
+        navigateRef.current(portraitSurface.current);
+      }
+    };
+    landscape.addEventListener('change', turn);
+    return () => landscape.removeEventListener('change', turn);
+  }, [settings.autoTilt, settings.landscapeSurface]);
+
+  // Android's back button and gesture go back one screen.
+  const backRef = useRef(() => {});
+  backRef.current = () => {
+    if (connectOpen) setConnectOpen(false);
+    else if (settingsOpen) setSettingsOpen(false);
+    else if (editing) setEditing(false);
+    else if (locked) setLocked(false);
+    else if (activeSurface !== 'home') navigateSurface('home');
+    else void CapacitorApp.minimizeApp();
+  };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const listener = CapacitorApp.addListener('backButton', () => backRef.current());
+    return () => void listener.then((l) => l.remove());
+  }, []);
+
   const handleSwipeStart = (e: React.TouchEvent) => {
-    if (!settings.swipeEnabled || touchpadActive || activeSurface === 'cursor') {
+    if (!settings.swipeEnabled || touchpadActive || activeSurface !== 'home' && activeSurface !== 'keyboard') {
       swipeStartRef.current = null;
       return;
     }
@@ -173,7 +215,7 @@ export default function App() {
       <header
         className={`${
           activeSurface === 'home' ? 'hidden md:flex' : 'flex'
-        } relative box-content h-10 pt-[max(env(safe-area-inset-top),24px)] md:box-border md:h-12 md:pt-0 [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:pt-0 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md shrink-0 z-20`}
+        } relative box-content h-10 pt-[max(env(safe-area-inset-top),24px)] md:box-border md:h-12 md:pt-0 [@media(max-height:500px)]:h-10 [@media(max-height:500px)]:pt-0 px-3 sm:px-5 items-center justify-between gap-2 sm:gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-panel)] shrink-0 z-20`}
       >
         <button
           type="button"
@@ -309,7 +351,7 @@ export default function App() {
         <div
           className={`h-full min-h-0 flex ${
             settings.transitionStyle === 'smooth'
-              ? 'transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]'
+              ? 'transition-transform duration-150 ease-[cubic-bezier(0.16,1,0.3,1)]'
               : ''
           }`}
           style={{
@@ -363,8 +405,8 @@ export default function App() {
             <Adjustable id="mouse" editing={editing && activeSurface === 'mouse'}>
             <MotionMouseSurface
               connected={transport.isConnected}
+              isActive={activeSurface === 'mouse'}
               settings={settings}
-              capabilities={capabilities}
               onUpdateSettings={updateSettings}
               onSendInput={transport.sendInput}
               onQueueMove={transport.queueMouseMove}
@@ -381,6 +423,7 @@ export default function App() {
           >
             <Adjustable id="cursor" editing={editing && activeSurface === 'cursor'}>
             <PrecisionCursorSurface
+              onUpdateSettings={updateSettings}
               connected={transport.isConnected}
               settings={settings}
               onSendInput={transport.sendInput}
@@ -413,7 +456,7 @@ export default function App() {
       {/* Bottom hardware surface switcher (mobile <768px only; tablet/desktop uses unified top nav bar) */}
       <nav
         aria-label="Peripheral surfaces"
-        className="md:hidden shrink-0 z-20 border-t border-[var(--border-hairline)] bg-[var(--surface-panel)]/95 backdrop-blur-md pb-safe"
+        className="md:hidden shrink-0 z-20 border-t border-[var(--border-hairline)] bg-[var(--surface-panel)] pb-safe"
       >
         <div className="max-w-2xl mx-auto grid grid-cols-5 h-12 sm:h-14 [@media(max-height:500px)]:h-10">
           {SURFACE_ORDER.map((id) => {

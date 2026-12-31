@@ -1,3 +1,4 @@
+import {DPad} from './DPad';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {ChevronDown, ChevronLeft, ChevronRight, ChevronUp} from 'lucide-react';
 import type {GamepadControlId, InputPayload} from '../../shared/protocol';
@@ -236,7 +237,7 @@ export function GameControllerSurface({
       lock?: (mode: string) => Promise<void>;
       unlock?: () => void;
     };
-    if (isActive && typeof ori?.lock === 'function') {
+    if (isActive && !settings.autoTilt && typeof ori?.lock === 'function') {
       ori.lock('landscape').catch(() => {
         // Browsers outside fullscreen reject lock(); CSS landscape rotation keeps the gamepad horizontal.
       });
@@ -247,7 +248,7 @@ export function GameControllerSurface({
         // Ignore unlock errors.
       }
     }
-  }, [isActive]);
+  }, [isActive, settings.autoTilt]);
 
   const isPortraitPhone =
     containerSize.w > 0 && containerSize.h > 0 && containerSize.w < 600 && containerSize.h > containerSize.w;
@@ -437,62 +438,7 @@ export function GameControllerSurface({
             className="absolute rounded-full p-[9px] flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#2c3340_0%,#151921_70%,#0a0c10_100%)] border border-white/15 shadow-[inset_0_6px_14px_rgba(0,0,0,0.92),inset_0_-2px_5px_rgba(255,255,255,0.09),0_2px_4px_rgba(255,255,255,0.07)]"
             style={{left: 138, top: 198, width: 148, height: 148}}
           >
-            <div className="w-full h-full grid grid-cols-3 grid-rows-3 gap-0">
-              <button
-                type="button"
-                aria-label="D-Pad Up"
-                {...btnBind('dpad_up', 1.05)}
-                className={`col-start-2 row-start-1 rounded-t-lg border-t border-x border-black/80 flex items-center justify-center transition-colors ${
-                  isHeld('dpad_up')
-                    ? 'bg-[linear-gradient(180deg,#4e5868_0%,#2878f0_100%)] text-white shadow-[0_0_14px_rgba(40,120,240,0.65)]'
-                    : 'bg-[linear-gradient(180deg,#424a58_0%,#232830_100%)] text-white/70 shadow-[inset_0_2px_2px_rgba(255,255,255,0.2)]'
-                }`}
-              >
-                <ChevronUp className="w-7 h-7" />
-              </button>
-              <button
-                type="button"
-                aria-label="D-Pad Left"
-                {...btnBind('dpad_left', 1.05)}
-                className={`col-start-1 row-start-2 rounded-l-lg border-l border-y border-black/80 flex items-center justify-center transition-colors ${
-                  isHeld('dpad_left')
-                    ? 'bg-[linear-gradient(90deg,#4e5868_0%,#2878f0_100%)] text-white shadow-[0_0_14px_rgba(40,120,240,0.65)]'
-                    : 'bg-[linear-gradient(90deg,#3d4452_0%,#232830_100%)] text-white/70 shadow-[inset_1px_1px_2px_rgba(255,255,255,0.16)]'
-                }`}
-              >
-                <ChevronLeft className="w-7 h-7" />
-              </button>
-              <div
-                aria-hidden="true"
-                className="col-start-2 row-start-2 bg-[radial-gradient(circle_at_50%_50%,#171b22_0%,#232830_100%)] flex items-center justify-center"
-              >
-                <span className="w-3.5 h-3.5 rounded-full bg-black/55 border border-white/10" />
-              </div>
-              <button
-                type="button"
-                aria-label="D-Pad Right"
-                {...btnBind('dpad_right', 1.05)}
-                className={`col-start-3 row-start-2 rounded-r-lg border-r border-y border-black/80 flex items-center justify-center transition-colors ${
-                  isHeld('dpad_right')
-                    ? 'bg-[linear-gradient(270deg,#4e5868_0%,#2878f0_100%)] text-white shadow-[0_0_14px_rgba(40,120,240,0.65)]'
-                    : 'bg-[linear-gradient(270deg,#3d4452_0%,#232830_100%)] text-white/70 shadow-[inset_-1px_1px_2px_rgba(255,255,255,0.16)]'
-                }`}
-              >
-                <ChevronRight className="w-7 h-7" />
-              </button>
-              <button
-                type="button"
-                aria-label="D-Pad Down"
-                {...btnBind('dpad_down', 1.05)}
-                className={`col-start-2 row-start-3 rounded-b-lg border-b border-x border-black/80 flex items-center justify-center transition-colors ${
-                  isHeld('dpad_down')
-                    ? 'bg-[linear-gradient(0deg,#4e5868_0%,#2878f0_100%)] text-white shadow-[0_0_14px_rgba(40,120,240,0.65)]'
-                    : 'bg-[linear-gradient(0deg,#2c323d_0%,#232830_100%)] text-white/70 shadow-[inset_0_-1px_2px_rgba(0,0,0,0.65)]'
-                }`}
-              >
-                <ChevronDown className="w-7 h-7" />
-              </button>
-            </div>
+            <DPad held={isHeld} onButton={(d, action) => emitBtn(d, action, 1.05)} />
           </div>
 
           {/* Center System Cluster: SEL, Glowing CURSORH Emblem, STR, Live/Off status */}

@@ -52,12 +52,13 @@ unsafe fn run() {
     let mut shown = false;
     let mut settings = crate::store::read()["cursor"].clone();
     let mut frame = 0u32;
+    let mut last = (i32::MIN, i32::MIN);
     loop {
         let mut msg: MSG = mem::zeroed();
         while PeekMessageW(&mut msg, ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
             DispatchMessageW(&msg);
         }
-        if frame % 15 == 0 {
+        if frame % 60 == 0 {
             settings = crate::store::read()["cursor"].clone();
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
@@ -72,9 +73,15 @@ unsafe fn run() {
             thread::sleep(Duration::from_millis(200));
             continue;
         }
-        draw(pixels, &settings, started.elapsed().as_secs_f32());
         let mut at = POINT { x: 0, y: 0 };
         GetCursorPos(&mut at);
+        // Follow every move at once; animate the breathing at 30 fps.
+        if (at.x, at.y) == last && frame % 4 != 0 {
+            thread::sleep(Duration::from_millis(8));
+            continue;
+        }
+        last = (at.x, at.y);
+        draw(pixels, &settings, started.elapsed().as_secs_f32());
         let position = POINT { x: at.x - CANVAS / 2, y: at.y - CANVAS / 2 };
         let size = SIZE { cx: CANVAS, cy: CANVAS };
         let origin = POINT { x: 0, y: 0 };
@@ -85,7 +92,7 @@ unsafe fn run() {
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
         UpdateLayeredWindow(hwnd, ptr::null_mut(), &position, &size, dc, &origin, 0, &blend, ULW_ALPHA);
-        thread::sleep(Duration::from_millis(16));
+        thread::sleep(Duration::from_millis(8));
     }
 }
 

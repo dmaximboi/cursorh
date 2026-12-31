@@ -14,11 +14,11 @@ function compareVersions(a: string, b: string) {
     v
       .replace(/^v/i, '')
       .split(/[.+-]/)
-      .slice(0, 3)
+      .slice(0, 4)
       .map((x) => Number.parseInt(x, 10) || 0);
   const av = parse(a);
   const bv = parse(b);
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     if ((av[i] ?? 0) !== (bv[i] ?? 0)) return (av[i] ?? 0) - (bv[i] ?? 0);
   }
   return 0;
@@ -41,7 +41,7 @@ export function useAndroidUpdates() {
   const [dismissed, setDismissed] = useState(false);
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState<UpdateStatus>('up-to-date');
-  const [installedVersion, setInstalledVersion] = useState<string>(pkg.version || '1.0.7');
+  const [installedVersion, setInstalledVersion] = useState<string>(`${pkg.version}.${pkg.build}`);
   const checkingRef = useRef(false);
   const lastCheckedRef = useRef(0);
 
@@ -57,7 +57,7 @@ export function useAndroidUpdates() {
       setStatus('checking');
 
       try {
-        let currentVersion = pkg.version || '1.0.7';
+        let currentVersion = `${pkg.version}.${pkg.build}`;
         if (isNative) {
           const info = await App.getInfo();
           currentVersion = info.version;
