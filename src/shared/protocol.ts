@@ -368,6 +368,8 @@ export type ServerEnvelope =
       controllers?: ConnectedControllerSummary[];
     }
   | { v: string; type: 'auth_error'; code: string; message: string }
+  | { v: string; type: 'approval_wait' }
+  | { v: string; type: 'busy'; message: string }
   | { v: string; type: 'pong'; t: number; serverTime: number }
   | { v: string; type: 'input_event'; event: ForwardedInputEvent }
   | { v: string; type: 'media_state'; state: NowPlayingState }

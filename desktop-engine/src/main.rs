@@ -233,6 +233,8 @@ async fn create_fresh_session(st: &Arc<AppState>) -> Session {
         devices: HashMap::new(),
     };
 
+    // Only the newest code works.
+    st.sessions.lock().await.retain(|_, s| s.consumed);
     st.sessions.lock().await.insert(sid.clone(), Session {
         id: session.id.clone(),
         pin: session.pin.clone(),
@@ -331,7 +333,8 @@ async fn status_json(State(st): State<Arc<AppState>>) -> Json<Value> {
         "arch": st.host_info["arch"],
         "port": PORT,
         "localIps": st.local_ips,
-        "devices": devices
+        "devices": devices,
+        "pending": PENDING.lock().unwrap().as_ref().map(|(name, _)| name.clone())
     }))
 }
 
@@ -399,6 +402,11 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes out{to{opacity:0;visibility:hidden}}
 </style>
 <div id="splash"><img src="/cursorh-logo-white.svg" alt=""><i></i></div>
+<div id="ask" class="card" hidden style="width:min(640px,92vw);margin:24px auto 0;border-color:var(--blue)">
+  <h1>Allow this device?</h1>
+  <p><b id="askName"></b> wants to control this PC. Allow it only if it is your phone.</p>
+  <div style="display:flex;gap:12px"><button class="btn" id="allowBtn" type="button">Allow</button><button class="btn" id="denyBtn" type="button" style="background:var(--line)">Deny</button></div>
+</div>
 <main>
   <section class="card">
     <div class="qr-box" id="qr"></div>
@@ -484,13 +492,18 @@ async function load(){
       row.querySelector('button').onclick=()=>{navigator.clipboard?.writeText(addr);row.querySelector('button').textContent='Copied';setTimeout(()=>row.querySelector('button').textContent='Copy',1200)};
       ipsEl.appendChild(row);
     });
+    document.getElementById('ask').hidden=!d.pending;
+    document.getElementById('askName').textContent=d.pending||'';
     devEl.innerHTML='';
     if(!d.devices||d.devices.length===0){devEl.innerHTML='<p>No mobile controller connected yet.</p>';}
     else{d.devices.forEach(x=>{const row=document.createElement('div');row.className='dev';row.innerHTML='<span><i class="dot '+(x.connected?'on':'off')+'"></i></span><span style="color:var(--muted);font-size:11px">'+(x.connected?'Online':'Paired')+'</span>';row.firstChild.append(x.name);devEl.appendChild(row)});}
   }catch{expEl.textContent='Waiting for desktop engine…'}
 }
 document.getElementById('regenBtn').onclick=async()=>{await fetch('/api/pair/create',{method:'POST'});await load();};
-load();setInterval(load,2000);
+const answer=async allow=>{await post('/api/approve',{allow});document.getElementById('ask').hidden=true};
+document.getElementById('allowBtn').onclick=()=>answer(true);
+document.getElementById('denyBtn').onclick=()=>answer(false);
+load();setInterval(load,1000);
 </script>
 </body>
 </html>"#.to_string();
@@ -541,22 +554,10 @@ async fn verify_pair(
         ));
     }
     let candidate = hash(pin);
+    // A typed code carries no session id, so it is checked against the code on screen.
+    let active = st.active_session_id.lock().await.clone();
+    let sid = if requested_sid.is_empty() { active } else { requested_sid.to_string() };
     let mut sessions = st.sessions.lock().await;
-    let sid = if requested_sid.is_empty() {
-        sessions
-            .iter()
-            .find(|(_, s)| now() <= s.pin_expires && !s.consumed && secure_eq(&s.pin_hash, &candidate))
-            .map(|(id, _)| id.clone())
-            .ok_or_else(|| {
-                api_error(
-                    StatusCode::NOT_FOUND,
-                    "Pairing code not found or expired. Generate a new code in CURSORH Desktop.",
-                )
-            })?
-    } else {
-        requested_sid.to_string()
-    };
-
     let s = sessions.get_mut(&sid).ok_or_else(|| {
         api_error(
             StatusCode::NOT_FOUND,
@@ -572,11 +573,13 @@ async fn verify_pair(
     if s.attempts >= 5 {
         return Err(api_error(
             StatusCode::TOO_MANY_REQUESTS,
-            "Too many attempts. Click 'Generate new code' in CURSORH Desktop.",
+            "Too many wrong codes. Click 'Generate new code' in CURSORH Desktop.",
         ));
     }
     if !secure_eq(&s.pin_hash, &candidate) {
         s.attempts += 1;
+        drop(sessions);
+        tokio::time::sleep(std::time::Duration::from_millis(700)).await;
         return Err(api_error(StatusCode::FORBIDDEN, "Incorrect pairing code."));
     }
 
@@ -666,6 +669,71 @@ async fn revoke_pair(
     Ok((StatusCode::OK, Json(json!({ "revoked": 1 }))))
 }
 
+static ACTIVE: StdMutex<Option<(String, u64)>> = StdMutex::new(None);
+static NEXT_CONN: AtomicUsize = AtomicUsize::new(1);
+/// A new phone waiting for Allow or Deny on this PC.
+static PENDING: StdMutex<Option<(String, Option<bool>)>> = StdMutex::new(None);
+
+fn claim(did: &str) -> Option<u64> {
+    let mut active = ACTIVE.lock().unwrap();
+    if active.as_ref().is_some_and(|(id, _)| id != did) {
+        return None;
+    }
+    let conn = NEXT_CONN.fetch_add(1, Ordering::Relaxed) as u64;
+    *active = Some((did.to_string(), conn));
+    Some(conn)
+}
+
+fn owns_slot(conn: u64) -> bool {
+    ACTIVE.lock().unwrap().as_ref().is_some_and(|(_, c)| *c == conn)
+}
+
+fn release_slot(conn: u64) {
+    let mut active = ACTIVE.lock().unwrap();
+    if active.as_ref().is_some_and(|(_, c)| *c == conn) {
+        *active = None;
+    }
+}
+
+async fn refuse(mut socket: WebSocket, kind: &str, message: &str) {
+    let text = json!({"v":PROTOCOL,"type":kind,"code":kind,"message":message}).to_string();
+    let _ = socket.send(Message::Text(text)).await;
+    let _ = socket.close().await;
+}
+
+async fn ask_on_pc(socket: &mut WebSocket, name: &str) -> bool {
+    *PENDING.lock().unwrap() = Some((name.to_string(), None));
+    let text = json!({"v":PROTOCOL,"type":"approval_wait"}).to_string();
+    let _ = socket.send(Message::Text(text)).await;
+    open_local_dashboard(&format!("http://127.0.0.1:{}", PORT));
+    let mut allowed = false;
+    for _ in 0..120 {
+        let decision = PENDING.lock().unwrap().as_ref().and_then(|(_, d)| *d);
+        if let Some(d) = decision {
+            allowed = d;
+            break;
+        }
+        let wait = std::time::Duration::from_millis(500);
+        if let Ok(event) = tokio::time::timeout(wait, socket.recv()).await {
+            if matches!(event, None | Some(Err(_)) | Some(Ok(Message::Close(_)))) {
+                break;
+            }
+        }
+    }
+    *PENDING.lock().unwrap() = None;
+    allowed
+}
+
+async fn approve(Json(body): Json<Value>) -> StatusCode {
+    match PENDING.lock().unwrap().as_mut() {
+        Some(pending) => {
+            pending.1 = Some(body["allow"].as_bool().unwrap_or(false));
+            StatusCode::OK
+        }
+        None => StatusCode::NOT_FOUND,
+    }
+}
+
 async fn ws_route(ws: WebSocketUpgrade, State(st): State<Arc<AppState>>) -> impl IntoResponse {
     ws.max_message_size(128 * 1024)
         .on_upgrade(move |socket| handle_socket(socket, st))
@@ -683,45 +751,55 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
     };
     let sid = auth["sessionId"].as_str().unwrap_or("").to_string();
     let token = auth["token"].as_str().unwrap_or("").to_string();
-    let did = {
-        let mut sessions = st.sessions.lock().await;
-        sessions.get_mut(&sid).and_then(|s| {
-            if now() > s.expires {
-                return None;
-            }
-            let token_hash = hash(&token);
-            let found = s
-                .devices
+    let found = {
+        let sessions = st.sessions.lock().await;
+        let token_hash = hash(&token);
+        sessions.get(&sid).filter(|s| now() <= s.expires).and_then(|s| {
+            s.devices
                 .iter()
                 .find(|(_, d)| {
                     secure_eq(&d.token_hash, &token_hash) && (d.authenticated || !s.consumed)
                 })
-                .map(|(id, _)| id.clone());
-            if let Some(ref id) = found {
-                // First successful authentication consumes the PIN. Existing
-                // authenticated devices remain eligible for later reconnects.
-                s.consumed = true;
-                if let Some(dev) = s.devices.get_mut(id) {
-                    dev.authenticated = true;
-                    dev.connected = true;
-                    dev.links += 1;
-                    s.expires = u64::MAX;
-                    remember(&sid, id, dev);
-                }
-            }
-            found
+                .map(|(id, d)| (id.clone(), d.name.clone(), d.authenticated))
         })
     };
-    let Some(did) = did else {
-        let _ = socket
-            .send(Message::Text(
-                json!({"v":PROTOCOL,"type":"auth_error","message":"Device authentication failed."})
-                    .to_string(),
-            ))
-            .await;
-        let _ = socket.close().await;
+    let Some((did, device_name, approved)) = found else {
+        refuse(socket, "auth_error", "Device authentication failed.").await;
         return;
     };
+    // One phone at a time: another one has to disconnect first.
+    let Some(conn) = claim(&did) else {
+        refuse(socket, "busy", "Another phone is connected. Disconnect it first.").await;
+        return;
+    };
+    if !approved && !ask_on_pc(&mut socket, &device_name).await {
+        release_slot(conn);
+        if let Some(s) = st.sessions.lock().await.get_mut(&sid) {
+            s.devices.remove(&did);
+        }
+        refuse(socket, "auth_error", "The PC did not allow this phone.").await;
+        return;
+    }
+    let admitted = {
+        let mut sessions = st.sessions.lock().await;
+        sessions.get_mut(&sid).is_some_and(|s| {
+            let Some(dev) = s.devices.get_mut(&did) else { return false };
+            // First successful authentication consumes the PIN. Approved
+            // devices remain eligible for later reconnects.
+            dev.authenticated = true;
+            dev.connected = true;
+            dev.links += 1;
+            remember(&sid, &did, dev);
+            s.consumed = true;
+            s.expires = u64::MAX;
+            true
+        })
+    };
+    if !admitted {
+        release_slot(conn);
+        refuse(socket, "auth_error", "The pairing code was replaced. Pair again.").await;
+        return;
+    }
     let _ = socket
         .send(Message::Text(
             json!({
@@ -759,8 +837,12 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
 
     // A sleeping phone can vanish without closing, so give up on silence.
     while let Ok(Some(Ok(msg))) =
-        tokio::time::timeout(std::time::Duration::from_secs(90), socket.recv()).await
+        tokio::time::timeout(std::time::Duration::from_secs(20), socket.recv()).await
     {
+        // The same phone reconnected on a newer socket.
+        if !owns_slot(conn) {
+            break;
+        }
         match msg {
             Message::Text(raw) => {
                 let Ok(v) = serde_json::from_str::<Value>(&raw) else {
@@ -842,6 +924,7 @@ async fn handle_socket(mut socket: WebSocket, st: Arc<AppState>) {
         }
     }
     drop(sessions);
+    release_slot(conn);
     CONNECTED.fetch_sub(1, Ordering::Relaxed);
     end_visit(&visit);
 }
@@ -1413,6 +1496,7 @@ async fn main() {
         .route("/api/devices/remove", post(remove_devices))
         .route("/api/cursor", post(save_cursor))
         .route("/api/quit", post(quit))
+        .route("/api/approve", post(approve))
         .route_layer(middleware::from_fn(local_only));
     let app = Router::new()
         .route("/cursorh-logo-white.svg", get(logo_svg))

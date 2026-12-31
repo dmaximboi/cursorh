@@ -198,7 +198,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
       const ws = new WebSocket(creds.wsUrl);
       wsRef.current = ws;
 
-      const connectTimeout = window.setTimeout(() => {
+      let connectTimeout = window.setTimeout(() => {
         if (!settled) {
           settled = true;
           try {
@@ -243,6 +243,7 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           window.clearTimeout(connectTimeout);
           reconnectAttemptsRef.current = 0;
           setState('connected');
+          setErrorMessage(null);
           setHostInfo(msg.hostInfo);
           setHostOnline(Boolean(msg.hostOnline));
           setNowPlaying(msg.nowPlaying ?? null);
@@ -257,6 +258,26 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
           };
           sendPing();
           pingTimerRef.current = window.setInterval(sendPing, 3000);
+          return;
+        }
+
+        if (msg.type === 'approval_wait') {
+          // Give the person at the PC time to answer.
+          window.clearTimeout(connectTimeout);
+          connectTimeout = window.setTimeout(() => ws.close(), 70000);
+          setErrorMessage('Tap Allow on your PC to finish pairing.');
+          return;
+        }
+
+        if (msg.type === 'busy') {
+          // Keep the pairing: a saved phone retries until the other one leaves.
+          window.clearTimeout(connectTimeout);
+          setErrorMessage(msg.message);
+          if (!isReconnect) {
+            settled = true;
+            setState('failed');
+            finish(false);
+          }
           return;
         }
 
