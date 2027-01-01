@@ -4,6 +4,8 @@
 mod arrow;
 #[cfg(windows)]
 mod media;
+#[cfg(target_os = "linux")]
+mod media_linux;
 #[cfg(windows)]
 mod overlay;
 mod secure;
@@ -58,7 +60,7 @@ static CONNECTED: AtomicUsize = AtomicUsize::new(0);
 /// The latest "now playing", with a number that grows on each change.
 static MEDIA: StdMutex<(u64, Value)> = StdMutex::new((0, Value::Null));
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn set_media(state: Value) {
     let mut media = MEDIA.lock().unwrap();
     if media.1 != state {
@@ -781,6 +783,16 @@ async fn handle_socket(raw: WebSocket, st: Arc<AppState>) {
             true
         })
     };
+    if admitted {
+        // Say on the PC that a phone is now in control.
+        let name = device_name.clone();
+        std::thread::spawn(move || {
+            let _ = notify_rust::Notification::new()
+                .summary("CURSORH")
+                .body(&format!("{name} connected"))
+                .show();
+        });
+    }
     if !admitted {
         release_slot(conn);
         refuse(socket, "auth_error", "The pairing code was replaced. Pair again.").await;
@@ -1557,6 +1569,8 @@ async fn main() {
     overlay::start();
     #[cfg(windows)]
     media::start();
+    #[cfg(target_os = "linux")]
+    media_linux::start();
     #[cfg(windows)]
     arrow::start();
     let _ = create_fresh_session(&st).await;

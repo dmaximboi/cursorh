@@ -17,12 +17,12 @@
     },
     {
       "source": "/download/linux",
-      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Linux",
+      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-Linux.deb",
       "permanent": false
     },
     {
       "source": "/download/macos",
-      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-macOS.zip",
+      "destination": "https://github.com/dmaximboi/cursorh/releases/download/v0.1.0/CURSORH-macOS.dmg",
       "permanent": false
     }
   ],
