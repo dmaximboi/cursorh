@@ -2,7 +2,7 @@
   "name": "react-example",
   "private": true,
   "version": "1.2.1",
-  "build": 7,
+  "build": 8,
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",

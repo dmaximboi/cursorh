@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 #[cfg(windows)]
+mod arrow;
+#[cfg(windows)]
 mod media;
 #[cfg(windows)]
 mod overlay;
@@ -468,9 +470,12 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
   <p><button class="link" id="quit">Quit CURSORH (it otherwise keeps running when you close this window)</button></p>
 </section>
 <section class="pane" id="p-cursor">
-  <h2>Halo around the PC pointer</h2>
-  <p id="unsupported" hidden>The halo is available on Windows only for now.</p>
+  <h2>Arrow design</h2>
+  <p id="unsupported" hidden>Arrow designs and the halo are available on Windows only for now.</p>
   <form id="cursorForm">
+    <div class="line" style="flex-wrap:wrap;justify-content:flex-start;gap:18px"><label style="text-align:center;cursor:pointer;font-size:12px"><svg viewBox="0 0 32 32" width="36" height="36" style="display:block;margin:0 auto 4px;background:#3a4150;border-radius:6px;padding:3px"><text x="16" y="22" text-anchor="middle" font-size="16" fill='#fff'>—</text></svg><input type="radio" name="arrow" value="system"> Windows</label><label style="text-align:center;cursor:pointer;font-size:12px"><svg viewBox="0 0 32 32" width="36" height="36" style="display:block;margin:0 auto 4px;background:#3a4150;border-radius:6px;padding:3px"><polygon points="2,2 2,25 8,19.5 12,29 16.5,27 12.5,18 21,18" fill='#fff' stroke='#111' stroke-width="1.6" stroke-linejoin="round"/></svg><input type="radio" name="arrow" value="classic"> Classic</label><label style="text-align:center;cursor:pointer;font-size:12px"><svg viewBox="0 0 32 32" width="36" height="36" style="display:block;margin:0 auto 4px;background:#3a4150;border-radius:6px;padding:3px"><polygon points="2,2 2,25 8,19.5 12,29 16.5,27 12.5,18 21,18" fill='#2878f0' stroke='#fff' stroke-width="1.6" stroke-linejoin="round"/></svg><input type="radio" name="arrow" value="solid"> Solid</label><label style="text-align:center;cursor:pointer;font-size:12px"><svg viewBox="0 0 32 32" width="36" height="36" style="display:block;margin:0 auto 4px;background:#3a4150;border-radius:6px;padding:3px"><polygon points="2,2 28,13 16,16 13,28" fill='#2878f0' stroke='#fff' stroke-width="1.6" stroke-linejoin="round"/></svg><input type="radio" name="arrow" value="dart"> Dart</label><label style="text-align:center;cursor:pointer;font-size:12px"><svg viewBox="0 0 32 32" width="36" height="36" style="display:block;margin:0 auto 4px;background:#3a4150;border-radius:6px;padding:3px"><polygon points="2,2 28,13 16,16 13,28" fill='#111' stroke='#2878f0' stroke-width="2.4" stroke-linejoin="round"/></svg><input type="radio" name="arrow" value="soft"> Soft</label><label style="text-align:center;cursor:pointer;font-size:12px"><svg viewBox="0 0 32 32" width="36" height="36" style="display:block;margin:0 auto 4px;background:#3a4150;border-radius:6px;padding:3px"><polygon points="2,2 2,25 8,19.5 12,29 16.5,27 12.5,18 21,18" fill="none" stroke='#2878f0' stroke-width="2.8" stroke-linejoin="round"/></svg><input type="radio" name="arrow" value="outline"> Outline</label></div>
+    <label class="line">Arrow size<input type="range" name="arrowSize" min="24" max="96"></label>
+    <h2>Halo around the pointer</h2>
     <label class="line">Show while a phone is connected<input type="checkbox" name="enabled"></label>
     <div class="line">Style<span><label><input type="radio" name="style" value="ring"> Ring</label> <label><input type="radio" name="style" value="dot"> Dot</label> <label><input type="radio" name="style" value="glow"> Glow</label></span></div>
     <label class="line">Colour<input type="color" name="color"></label>
@@ -496,9 +501,9 @@ async function saved(){
   if(!d.devices.length)paired.textContent='No paired phones.';
   if(!d.history.length)history.textContent='No connections yet.';
   document.getElementById('unsupported').hidden=d.cursorSupported;
-  if(!filled){filled=true;const c=d.cursor;form.enabled.checked=c.enabled;form.breathe.checked=c.breathe;form.color.value=c.color;form.size.value=c.size;form.querySelector('[value='+c.style+']').checked=true}
+  if(!filled){filled=true;const c=d.cursor;form.enabled.checked=c.enabled;form.breathe.checked=c.breathe;form.color.value=c.color;form.size.value=c.size;form.arrowSize.value=c.arrowSize||32;form.querySelector('[name=arrow][value='+(c.arrow||'system')+']').checked=true;form.querySelector('[value='+c.style+']').checked=true}
 }
-form.oninput=()=>post('/api/cursor',{enabled:form.enabled.checked,breathe:form.breathe.checked,color:form.color.value,size:+form.size.value,style:form.querySelector('[name=style]:checked').value});
+form.oninput=()=>post('/api/cursor',{enabled:form.enabled.checked,breathe:form.breathe.checked,color:form.color.value,size:+form.size.value,arrow:form.querySelector('[name=arrow]:checked').value,arrowSize:+form.arrowSize.value,style:form.querySelector('[name=style]:checked').value});
 document.getElementById('removeAll').onclick=async()=>{if(confirm('Remove every paired phone?')){await post('/api/devices/remove',{all:true,history:true});saved()}};
 document.getElementById('quit').onclick=async()=>{await post('/api/quit');document.body.textContent='CURSORH has stopped.'};
 saved();setInterval(saved,3000);
@@ -1059,6 +1064,8 @@ async fn remove_devices(State(st): State<Arc<AppState>>, Json(body): Json<Value>
 async fn save_cursor(Json(body): Json<Value>) -> StatusCode {
     store::update(|data| {
         data["cursor"] = json!({
+            "arrow": body["arrow"].as_str().filter(|a| ["classic", "solid", "dart", "soft", "outline"].contains(a)).unwrap_or("system"),
+            "arrowSize": body["arrowSize"].as_f64().unwrap_or(32.0),
             "enabled": body["enabled"].as_bool().unwrap_or(true),
             "style": match body["style"].as_str() { Some("dot") => "dot", Some("glow") => "glow", _ => "ring" },
             "color": body["color"].as_str().filter(|c| c.len() == 7).unwrap_or("#2878f0"),
@@ -1070,6 +1077,8 @@ async fn save_cursor(Json(body): Json<Value>) -> StatusCode {
 }
 
 async fn quit() -> StatusCode {
+    #[cfg(windows)]
+    arrow::restore();
     tokio::spawn(async {
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
         std::process::exit(0);
@@ -1548,6 +1557,8 @@ async fn main() {
     overlay::start();
     #[cfg(windows)]
     media::start();
+    #[cfg(windows)]
+    arrow::start();
     let _ = create_fresh_session(&st).await;
     open_local_dashboard(&format!("http://127.0.0.1:{}", PORT));
     let service = app.into_make_service_with_connect_info::<SocketAddr>();
