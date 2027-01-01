@@ -13,6 +13,7 @@ import {
   Lock,
   LockOpen,
   Move,
+  Sparkles,
 } from 'lucide-react';
 import type {SavedDevice, SurfaceId} from './shared/protocol';
 import {
@@ -33,11 +34,12 @@ import {KeyboardSurface} from './components/KeyboardSurface';
 import {MotionMouseSurface} from './components/MotionMouseSurface';
 import {PrecisionCursorSurface} from './components/PrecisionCursorSurface';
 import {ControlSurface} from './components/ControlSurface';
+import {AiSurface} from './components/AiSurface';
 import {ConnectionModal} from './components/ConnectionModal';
 import {UpdateChecker, useAndroidUpdates} from './components/UpdateChecker';
 import {SettingsView} from './components/SettingsView';
 
-const SURFACE_ORDER: SurfaceId[] = ['home', 'keyboard', 'mouse', 'cursor', 'control'];
+const SURFACE_ORDER: SurfaceId[] = ['home', 'keyboard', 'mouse', 'cursor', 'control', 'ai'];
 
 const SURFACE_META: Record<
   SurfaceId,
@@ -48,6 +50,7 @@ const SURFACE_META: Record<
   mouse: {label: 'Mouse', icon: Move3d},
   cursor: {label: 'Cursor', icon: MousePointer2},
   control: {label: 'Control', icon: SlidersHorizontal},
+  ai: {label: 'AI', icon: Sparkles},
 };
 
 export default function App() {
@@ -484,6 +487,31 @@ export default function App() {
             />
             </Adjustable>
           </div>
+
+          <div
+            aria-hidden={activeSurface !== 'ai'}
+            inert={activeSurface !== 'ai'}
+            className="h-full min-h-0 shrink-0 overflow-hidden"
+            style={{width: `${100 / SURFACE_ORDER.length}%`}}
+          >
+            <AiSurface
+              connected={transport.isConnected}
+              isActive={activeSurface === 'ai'}
+              aiState={transport.aiState}
+              aiError={transport.aiError}
+              aiTranscript={transport.aiTranscript}
+              aiTranscribing={transport.aiTranscribing}
+              onConnectClick={() => setConnectOpen(true)}
+              onRequestStatus={transport.requestAiStatus}
+              onSendTask={transport.sendAiTask}
+              onSendVoice={transport.sendAiVoice}
+              onStop={transport.sendAiStop}
+              onApprove={transport.sendAiApproval}
+              onAnswer={transport.sendAiAnswer}
+              onClearError={transport.clearAiError}
+              onClearTranscript={transport.clearAiTranscript}
+            />
+          </div>
         </div>
       </main>
 
@@ -492,7 +520,7 @@ export default function App() {
         aria-label="Peripheral surfaces"
         className="md:hidden shrink-0 z-20 border-t border-[var(--border-hairline)] bg-[var(--surface-panel)] pb-safe"
       >
-        <div className="max-w-2xl mx-auto grid grid-cols-5 h-12 sm:h-14 [@media(max-height:500px)]:h-10">
+        <div className="max-w-2xl mx-auto grid grid-cols-6 h-12 sm:h-14 [@media(max-height:500px)]:h-10">
           {SURFACE_ORDER.map((id) => {
             const {label, icon: Icon} = SURFACE_META[id];
             const active = activeSurface === id;
@@ -524,6 +552,56 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {/* Global API key change/delete approval prompt pushed from PC */}
+      {transport.isConnected && transport.aiState?.pendingKeyApproval && (() => {
+        const pk = transport.aiState.pendingKeyApproval;
+        const isDelete = pk.action === 'delete';
+        const label = pk.providerLabel || pk.provider;
+        return (
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="key-approval-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4"
+          >
+            <div className="w-full max-w-sm rounded-xl border border-[#2878f0] bg-[var(--surface-panel)] p-4 shadow-lg">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-[#2878f0]">
+                Security check
+              </p>
+              <h2
+                id="key-approval-title"
+                className="mt-1 font-display text-base font-semibold text-[var(--text-primary)]"
+              >
+                {isDelete
+                  ? `Do you want to delete your ${label} API key?`
+                  : `Do you want to change this ${label} API key?`}
+              </h2>
+              <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+                {isDelete
+                  ? 'Your PC asked to remove the saved encrypted key from the operating system credential store.'
+                  : 'Your PC asked to replace the saved encrypted key. The key itself stays on your PC and is never sent to this phone.'}
+              </p>
+              <div className="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => transport.sendAiKeyApprove(pk.id, true)}
+                  className="flex-1 h-9 rounded-lg bg-[#2878f0] text-white text-xs font-semibold hover:bg-[#1f63ca] transition-colors"
+                >
+                  Allow
+                </button>
+                <button
+                  type="button"
+                  onClick={() => transport.sendAiKeyApprove(pk.id, false)}
+                  className="flex-1 h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-well)] text-[var(--text-primary)] text-xs font-semibold hover:border-[var(--border-strong)] transition-colors"
+                >
+                  Deny
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Connection / Pairing Modal */}
       <ConnectionModal

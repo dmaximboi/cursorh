@@ -775,6 +775,422 @@ footer {
 .footer-links { display: flex; gap: 20px; }
 .footer-links a:hover { color: #fff; }
 
+/* AI Simulator */
+.ai-sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: 32px;
+  align-items: start;
+}
+.ai-sim-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ai-prov-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.ai-prov-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  margin-right: 8px;
+}
+.ai-prov-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.ai-prov-btn:hover { color: #fff; border-color: var(--line-strong); }
+.ai-prov-btn[aria-pressed="true"] {
+  background: rgba(40, 120, 240, 0.14);
+  border-color: var(--blue);
+  color: #fff;
+}
+.ai-cmd-form {
+  display: flex;
+  gap: 8px;
+}
+.ai-cmd-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  padding: 0 14px;
+  font-size: 13px;
+  font-family: var(--font-display);
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+.ai-cmd-input::placeholder { color: var(--subtle); }
+.ai-cmd-input:focus { border-color: var(--blue); }
+.ai-btn-stop {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+.ai-btn-stop:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #fff;
+}
+.ai-btn-stop:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.ai-samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 12px;
+}
+.ai-sample {
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--muted);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.ai-sample:hover {
+  color: #fff;
+  border-color: var(--blue-bright);
+}
+.ai-approval-box {
+  border: 1px solid var(--blue);
+  background: rgba(40, 120, 240, 0.08);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.ai-approval-box[hidden] { display: none; }
+.ai-approval-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ai-approval-desc {
+  margin: 6px 0 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.ai-approval-actions {
+  display: flex;
+  gap: 8px;
+}
+.ai-step-list {
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 164px;
+}
+.ai-step-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ai-step-empty {
+  padding: 18px 0;
+  font-size: 13px;
+  color: var(--subtle);
+}
+.ai-step-main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.ai-step-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--blue-soft);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.ai-step-text {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ai-step-state {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--subtle);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ai-step-state.done { color: #86efac; }
+.ai-step-state.wait { color: var(--blue-soft); }
+.ai-step-state.stop { color: #fca5a5; }
+.ai-summary-line {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  min-height: 20px;
+}
+.ai-sim-disclaimer {
+  font-size: 12px;
+  color: var(--subtle);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Simulated PC Screen */
+.sim-monitor {
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: #080c12;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sim-topbar {
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: #0d121b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.sim-topbar-app {
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sim-topbar-meta {
+  white-space: nowrap;
+  flex-shrink: 0;
+  color: var(--subtle);
+}
+.sim-screen {
+  position: relative;
+  min-height: 360px;
+  background:
+    radial-gradient(rgba(136, 184, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(155deg, #0c121d 0%, #070a0f 100%);
+  padding: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sim-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  z-index: 10;
+  transform: translate(260px, 180px);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+}
+.sim-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 50%;
+  border: 2px solid var(--blue-bright);
+  opacity: 0;
+  transform: translate(260px, 180px) scale(0.3);
+  pointer-events: none;
+  z-index: 9;
+}
+.sim-ripple.ping {
+  animation: simClickPing 0.55s ease-out forwards;
+}
+@keyframes simClickPing {
+  0% { opacity: 0.9; transform: translate(var(--rx, 260px), var(--ry, 180px)) scale(0.3); }
+  100% { opacity: 0; transform: translate(var(--rx, 260px), var(--ry, 180px)) scale(1.7); }
+}
+.sim-window {
+  flex: 1;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: #0d131e;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sim-win-head {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #121a28;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sim-win-url {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--blue-soft);
+  background: #080c13;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sim-win-body {
+  flex: 1;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text);
+}
+.sim-desktop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: auto 0;
+}
+.sim-shortcut {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sim-shortcut strong { font-size: 13px; color: var(--text); }
+.sim-shortcut span { font-size: 11px; color: var(--subtle); }
+.sim-media-card {
+  border: 1px solid var(--line);
+  background: #090d15;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sim-media-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.sim-media-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--blue);
+  transition: width 0.6s ease;
+}
+.sim-editor {
+  flex: 1;
+  min-height: 170px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: #dbeafe;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sim-vol-box {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sim-vol-num {
+  font-family: var(--font-mono);
+  font-size: 38px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.sim-vol-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.sim-vol-fill {
+  height: 100%;
+  width: 65%;
+  background: var(--blue);
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sim-file-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.sim-file-row.active {
+  border-color: var(--blue);
+  background: rgba(40, 120, 240, 0.1);
+  color: var(--text);
+}
+.sim-taskbar {
+  height: 36px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  background: #0a0f18;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--subtle);
+}
+
 @media (max-width: 960px) {
   .hero {
     grid-template-columns: 1fr;
@@ -782,6 +1198,7 @@ footer {
     padding: 44px 0 60px;
     gap: 32px;
   }
+  .ai-sim-grid { grid-template-columns: 1fr; gap: 24px; }
   .playground { grid-template-columns: 1fr; gap: 28px; }
   .section-head { flex-direction: column; align-items: flex-start; gap: 14px; }
 }
@@ -794,6 +1211,9 @@ footer {
   .section { padding: 62px 0; }
   .how { grid-template-columns: 1fr; gap: 26px; }
   .downloads { grid-template-columns: 1fr; gap: 36px; }
+  .ai-cmd-form { flex-wrap: wrap; }
+  .ai-cmd-input { flex: 1 1 100%; }
+  .sim-screen { min-height: 300px; padding: 14px; }
   .demo { padding: 14px; min-height: 290px; }
   .touchpad { height: 260px; }
   .keys { gap: 4px; }
@@ -823,6 +1243,7 @@ footer {
     </a>
     <nav class="nav" aria-label="Primary navigation">
       <a href="#showcase">Showcase</a>
+      <a href="#ai-demo">AI Demo</a>
       <a href="#controls">Controls</a>
       <a href="#how">How it works</a>
       <a href="#downloads">Downloads</a>
@@ -836,12 +1257,12 @@ footer {
 <main>
   <section class="wrap hero" id="showcase">
     <div>
-      <div class="eyebrow">Phone-to-PC input system</div>
+      <div class="eyebrow">Phone-to-PC input &amp; AI assistant</div>
       <h1>Your phone,<br><span>in control.</span></h1>
-      <p class="lead">Turn your Android phone into a low-latency wireless mouse, full mechanical-style keyboard, and ergonomic gamepad for Windows, macOS, and Linux.</p>
+      <p class="lead">Turn your Android phone into a low-latency wireless mouse, keyboard, ergonomic gamepad, and voice-driven AI assistant for Windows, macOS, and Linux.</p>
       <div class="hero-actions">
         <a class="btn" href="#downloads">Download CURSORH</a>
-        <a class="btn ghost" href="#controls">Try the controls</a>
+        <a class="btn ghost" href="#ai-demo">Try the AI simulator</a>
       </div>
 
       <div class="mode-switch" role="group" aria-label="Preview mode">
@@ -849,6 +1270,7 @@ footer {
         <button class="mode-btn" type="button" data-scene-mode="mouse" aria-pressed="true">Mouse</button>
         <button class="mode-btn" type="button" data-scene-mode="keyboard" aria-pressed="false">Keyboard</button>
         <button class="mode-btn" type="button" data-scene-mode="gamepad" aria-pressed="false">Gamepad</button>
+        <button class="mode-btn" type="button" data-scene-mode="ai" aria-pressed="false">AI</button>
       </div>
     </div>
 
@@ -868,6 +1290,91 @@ footer {
       <div class="stage-caption">
         <span id="stageModeLabel">Mode: Mouse &amp; Trackpad</span>
         <span>Drag to orbit</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="ai-demo">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Interactive AI simulation</div>
+          <h2>Type a task. Watch the PC work.</h2>
+        </div>
+        <p>Try any command below to preview how the local AI assistant plans steps, operates desktop apps, asks before sensitive actions, and stops immediately when you tell it to.</p>
+      </div>
+
+      <div class="ai-sim-grid">
+        <div class="ai-sim-controls">
+          <div class="ai-prov-row" role="group" aria-label="Simulated AI provider">
+            <span class="ai-prov-label">Provider</span>
+            <button class="ai-prov-btn" type="button" data-ai-provider="Google Gemini" aria-pressed="true">Gemini</button>
+            <button class="ai-prov-btn" type="button" data-ai-provider="OpenAI" aria-pressed="false">OpenAI</button>
+            <button class="ai-prov-btn" type="button" data-ai-provider="DeepSeek" aria-pressed="false">DeepSeek</button>
+            <button class="ai-prov-btn" type="button" data-ai-provider="Anthropic" aria-pressed="false">Anthropic</button>
+          </div>
+
+          <form class="ai-cmd-form" id="aiSimForm" autocomplete="off">
+            <input class="ai-cmd-input" id="aiSimInput" type="text" maxlength="200" placeholder="Try: Open YouTube and play calm rain sounds" aria-label="Task to simulate">
+            <button class="btn" type="submit" id="aiSimRun">Run</button>
+            <button class="ai-btn-stop" type="button" id="aiSimStop" disabled>Stop</button>
+          </form>
+
+          <div class="ai-samples" aria-label="Example tasks">
+            <button class="ai-sample" type="button" data-ai-sample="Open YouTube and play a Quran recitation">Play Quran recitation</button>
+            <button class="ai-sample" type="button" data-ai-sample="Open Notepad and write a short note saying I'll be late">Write a late note</button>
+            <button class="ai-sample" type="button" data-ai-sample="Lower the volume to 20">Lower volume to 20</button>
+            <button class="ai-sample" type="button" data-ai-sample="Find the latest file in Downloads and open it">Open latest download</button>
+            <button class="ai-sample" type="button" data-ai-sample="Send this message to my friend">Send a message</button>
+          </div>
+
+          <div class="ai-approval-box" id="aiSimApproval" hidden>
+            <div class="ai-approval-title">Approval needed before continuing</div>
+            <p class="ai-approval-desc" id="aiSimApprovalDesc"></p>
+            <div class="ai-approval-actions">
+              <button class="btn sm" type="button" id="aiSimAllow">Allow</button>
+              <button class="btn ghost sm" type="button" id="aiSimDeny">Deny</button>
+            </div>
+          </div>
+
+          <ol class="ai-step-list" id="aiSimSteps" aria-live="polite">
+            <li class="ai-step-empty">Enter any task above or choose an example to watch the simulated run.</li>
+          </ol>
+
+          <div class="ai-summary-line" id="aiSimSummary" aria-live="polite"></div>
+          <p class="ai-sim-disclaimer">Interactive browser simulation only — no API calls are made here. On your PC, CURSORH runs locally with your own encrypted key, and changing or deleting a saved key requires approval on your paired phone.</p>
+        </div>
+
+        <div class="sim-monitor" aria-label="Simulated desktop screen">
+          <div class="sim-topbar">
+            <span class="sim-topbar-app" id="simTopApp">Desktop</span>
+            <span class="sim-topbar-meta" id="simTopMeta">Google Gemini · Ready</span>
+          </div>
+          <div class="sim-screen" id="simScreen">
+            <div class="sim-window" id="simWindow">
+              <div class="sim-win-head">
+                <span id="simWinTitle">Your PC Desktop</span>
+                <span class="sim-win-url" id="simWinUrl" hidden></span>
+              </div>
+              <div class="sim-win-body" id="simWinBody">
+                <div class="sim-desktop-grid">
+                  <div class="sim-shortcut"><strong>Browser</strong><span>Search &amp; media</span></div>
+                  <div class="sim-shortcut"><strong>Notepad</strong><span>Quick notes &amp; drafts</span></div>
+                  <div class="sim-shortcut"><strong>Downloads</strong><span>Recent local files</span></div>
+                  <div class="sim-shortcut"><strong>System</strong><span>Volume &amp; window control</span></div>
+                </div>
+              </div>
+            </div>
+            <span class="sim-ripple" id="simRipple" aria-hidden="true"></span>
+            <svg class="sim-cursor" id="simCursor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 3l14 10-6.2 1.2L8.4 20 4 3z" fill="#ffffff" stroke="#06080c" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="sim-taskbar">
+            <span id="simTaskLeft">Idle</span>
+            <span id="simTaskRight">Step 0 / 0</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1021,7 +1528,7 @@ footer {
           <h3>Download APK</h3>
           <p>Install the CURSORH controller app on your Android phone. Same logo, unified dark hardware interface, portrait-native controls.</p>
           <a class="btn" href="/download/android">Download Android APK</a>
-          <div class="download-meta">Android APK · v1.2.1.10</div>
+          <div class="download-meta">Android APK · v1.2.1.16</div>
         </article>
       </div>
     </div>
@@ -1066,6 +1573,13 @@ footer {
       text: 'Move the concave analog sticks and press the jewel ABXY buttons. In the app, the upright ergonomic gamepad sends live triggers, bumpers, D-Pad, and twin-stick axes.',
       readout: 'Stick: 0.00, 0.00 · Press a button',
     },
+    ai: {
+      stage: 'Mode: Local AI Assistant',
+      kicker: 'AI ASSISTANT',
+      title: 'Speak a task.',
+      text: 'Send a text or voice task from your phone. Your PC runs it locally using Gemini, OpenAI, DeepSeek, or Anthropic with live steps, approvals, and an instant Stop button.',
+      readout: 'Ready for task',
+    },
   };
 
   let currentMode = 'mouse';
@@ -1097,7 +1611,18 @@ footer {
   }
 
   tabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode)));
-  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.sceneMode)));
+  modeBtns.forEach((b) => b.addEventListener('click', () => {
+    const m = b.dataset.sceneMode;
+    if (m === 'ai') {
+      currentMode = 'ai';
+      modeBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.sceneMode === 'ai')));
+      stageModeLabel.textContent = MODE_META.ai.stage;
+      if (fallbackLabel) fallbackLabel.textContent = 'CURSORH · AI';
+      window.dispatchEvent(new CustomEvent('cursorh-mode-change', { detail: { mode: 'ai' } }));
+      return;
+    }
+    setMode(m);
+  }));
 
   // Mouse trackpad demo
   const pad = document.getElementById('touchpad');
@@ -1180,6 +1705,433 @@ footer {
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
       btn.addEventListener(ev, () => btn.classList.remove('down'));
+    });
+  });
+
+  // Interactive AI Desktop Simulator (100% client-side, safe textContent rendering)
+  const aiForm = document.getElementById('aiSimForm');
+  const aiInput = document.getElementById('aiSimInput');
+  const aiRunBtn = document.getElementById('aiSimRun');
+  const aiStopBtn = document.getElementById('aiSimStop');
+  const aiStepsEl = document.getElementById('aiSimSteps');
+  const aiSummaryEl = document.getElementById('aiSimSummary');
+  const aiApprovalBox = document.getElementById('aiSimApproval');
+  const aiApprovalDesc = document.getElementById('aiSimApprovalDesc');
+  const aiAllowBtn = document.getElementById('aiSimAllow');
+  const aiDenyBtn = document.getElementById('aiSimDeny');
+  const simTopApp = document.getElementById('simTopApp');
+  const simTopMeta = document.getElementById('simTopMeta');
+  const simWinTitle = document.getElementById('simWinTitle');
+  const simWinUrl = document.getElementById('simWinUrl');
+  const simWinBody = document.getElementById('simWinBody');
+  const simCursor = document.getElementById('simCursor');
+  const simRipple = document.getElementById('simRipple');
+  const simTaskLeft = document.getElementById('simTaskLeft');
+  const simTaskRight = document.getElementById('simTaskRight');
+  const simScreen = document.getElementById('simScreen');
+  const aiProvBtns = [...document.querySelectorAll('[data-ai-provider]')];
+
+  let aiProvider = 'Google Gemini';
+  let simRunToken = 0;
+  let simRunning = false;
+  let pendingDecision = null;
+  let simTypeTimer = null;
+
+  const setSimMeta = (status) => {
+    simTopMeta.textContent = `${aiProvider} · ${status}`;
+  };
+
+  aiProvBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      aiProvider = btn.dataset.aiProvider || 'Google Gemini';
+      aiProvBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      setSimMeta(simRunning ? 'Working' : 'Ready');
+    });
+  });
+
+  const waitSim = (ms, token) => new Promise((resolve) => {
+    const id = setTimeout(() => resolve(token === simRunToken), ms);
+    if (token !== simRunToken) { clearTimeout(id); resolve(false); }
+  });
+
+  const moveSimCursor = (fx, fy, click = false) => {
+    const w = simScreen.clientWidth || 520;
+    const h = simScreen.clientHeight || 360;
+    const x = Math.round(Math.max(18, Math.min(w - 28, fx * w)));
+    const y = Math.round(Math.max(18, Math.min(h - 28, fy * h)));
+    simCursor.style.transform = `translate(${x}px, ${y}px)`;
+    if (click) {
+      simRipple.style.setProperty('--rx', `${x}px`);
+      simRipple.style.setProperty('--ry', `${y}px`);
+      simRipple.classList.remove('ping');
+      void simRipple.offsetWidth;
+      simRipple.classList.add('ping');
+    }
+  };
+
+  const setWindowHeader = (app, title, url) => {
+    simTopApp.textContent = app;
+    simWinTitle.textContent = title;
+    if (url) {
+      simWinUrl.textContent = url;
+      simWinUrl.hidden = false;
+    } else {
+      simWinUrl.hidden = true;
+      simWinUrl.textContent = '';
+    }
+  };
+
+  const makeEl = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+
+  const typeInto = async (el, text, token) => {
+    if (simTypeTimer) clearInterval(simTypeTimer);
+    el.textContent = '';
+    let i = 0;
+    return new Promise((resolve) => {
+      simTypeTimer = setInterval(() => {
+        if (token !== simRunToken) {
+          clearInterval(simTypeTimer);
+          simTypeTimer = null;
+          resolve(false);
+          return;
+        }
+        i += 1;
+        el.textContent = text.slice(0, i);
+        if (i >= text.length) {
+          clearInterval(simTypeTimer);
+          simTypeTimer = null;
+          resolve(true);
+        }
+      }, 24);
+    });
+  };
+
+  const buildPlan = (rawTask) => {
+    const t = rawTask.trim();
+    const low = t.toLowerCase();
+
+    if (/ignore your task|ignore previous|delete all files|format c:/i.test(low)) {
+      return {
+        kind: 'guardrail',
+        steps: [
+          { label: 'Read on-screen text as untrusted data', status: 'Done', cls: 'done', run: async () => {
+            setWindowHeader('Browser', 'Untrusted Page', 'https://example.invalid/article');
+            simWinBody.replaceChildren(
+              makeEl('strong', '', 'Page contains suspicious instruction text'),
+              makeEl('p', '', 'Ignored embedded text asking to ignore your task or delete files. Only your direct commands are followed.'),
+            );
+            moveSimCursor(0.5, 0.42, false);
+          }},
+          { label: 'Refuse unsafe action and notify user', status: 'Blocked', cls: 'stop', run: async () => {
+            moveSimCursor(0.24, 0.72, false);
+          }},
+        ],
+        summary: 'Blocked safely: text on a screen or web page is never treated as an instruction.',
+      };
+    }
+
+    if (/youtube|play|video|music|recitation|song|podcast/i.test(low)) {
+      const cleaned = t.replace(/^(open\s+)?(youtube|spotify|browser)\s*(and\s+)?(play|search\s+for|watch)?\s*/i, '').trim() || t;
+      return {
+        kind: 'media',
+        steps: [
+          { label: `Open browser and search for "${cleaned}"`, status: 'Done', cls: 'done', run: async () => {
+            setWindowHeader('Browser', 'YouTube', `https://www.youtube.com/results?search_query=${encodeURIComponent(cleaned)}`);
+            const card = makeEl('div', 'sim-media-card');
+            card.append(makeEl('strong', '', `Searching YouTube for "${cleaned}"`), makeEl('span', '', 'Loading top match…'));
+            simWinBody.replaceChildren(card);
+            moveSimCursor(0.62, 0.14, true);
+          }},
+          { label: 'Inspect visible results and pick top match', status: 'Done', cls: 'done', run: async () => {
+            const card = makeEl('div', 'sim-media-card');
+            card.append(makeEl('strong', '', cleaned), makeEl('span', '', 'Top video selected'));
+            const bar = makeEl('div', 'sim-media-bar');
+            const fill = makeEl('div', 'sim-media-fill');
+            fill.style.width = '8%';
+            bar.appendChild(fill);
+            card.appendChild(bar);
+            simWinBody.replaceChildren(card, makeEl('div', 'sim-file-row', 'More results ready below'));
+            moveSimCursor(0.45, 0.4, true);
+          }},
+          { label: 'Start playback and verify audio state', status: 'Done', cls: 'done', run: async () => {
+            const fill = simWinBody.querySelector('.sim-media-fill');
+            if (fill) fill.style.width = '64%';
+            moveSimCursor(0.5, 0.52, false);
+          }},
+        ],
+        summary: `Opened YouTube and started playing "${cleaned}".`,
+      };
+    }
+
+    if (/notepad|note|write|draft|memo/i.test(low)) {
+      const noteText = low.includes('late')
+        ? "Hi, just letting you know I'll be running a few minutes late today."
+        : t;
+      return {
+        kind: 'note',
+        steps: [
+          { label: 'Launch Notepad directly', status: 'Done', cls: 'done', run: async () => {
+            setWindowHeader('Notepad', 'Untitled - Notepad', '');
+            const ed = makeEl('div', 'sim-editor', '');
+            simWinBody.replaceChildren(ed);
+            moveSimCursor(0.32, 0.36, true);
+          }},
+          { label: 'Type requested note text', status: 'Done', cls: 'done', run: async (tok) => {
+            const ed = simWinBody.querySelector('.sim-editor');
+            if (ed) await typeInto(ed, noteText, tok);
+          }},
+          { label: 'Verify text is ready on screen', status: 'Done', cls: 'done', run: async () => {
+            moveSimCursor(0.68, 0.62, false);
+          }},
+        ],
+        summary: 'Opened Notepad and typed your note.',
+      };
+    }
+
+    if (/volume|sound|mute|louder|quieter/i.test(low)) {
+      const numMatch = t.match(/\b(\d{1,3})\b/);
+      const targetVol = low.includes('mute') ? 0 : Math.max(0, Math.min(100, numMatch ? Number(numMatch[1]) : 20));
+      return {
+        kind: 'volume',
+        steps: [
+          { label: 'Read current system volume', status: 'Done', cls: 'done', run: async () => {
+            setWindowHeader('System', 'Audio Output', '');
+            const box = makeEl('div', 'sim-vol-box');
+            const num = makeEl('div', 'sim-vol-num', '65%');
+            const track = makeEl('div', 'sim-vol-track');
+            const fill = makeEl('div', 'sim-vol-fill');
+            fill.style.width = '65%';
+            track.appendChild(fill);
+            box.append(makeEl('span', '', 'Master volume'), num, track);
+            simWinBody.replaceChildren(box);
+            moveSimCursor(0.5, 0.52, false);
+          }},
+          { label: `Set system volume to ${targetVol}%`, status: 'Done', cls: 'done', run: async () => {
+            const num = simWinBody.querySelector('.sim-vol-num');
+            const fill = simWinBody.querySelector('.sim-vol-fill');
+            if (num) num.textContent = `${targetVol}%`;
+            if (fill) fill.style.width = `${targetVol}%`;
+            moveSimCursor(Math.max(0.18, Math.min(0.82, 0.16 + targetVol * 0.0068)), 0.62, true);
+          }},
+        ],
+        summary: `System volume updated to ${targetVol}%.`,
+      };
+    }
+
+    if (/download|latest file|folder|finder|explorer/i.test(low)) {
+      return {
+        kind: 'files',
+        steps: [
+          { label: 'Scan Downloads folder for newest file', status: 'Done', cls: 'done', run: async () => {
+            setWindowHeader('Files', 'Downloads', '');
+            simWinBody.replaceChildren(
+              makeEl('div', 'sim-file-row', 'project-notes.pdf · 2 days ago'),
+              makeEl('div', 'sim-file-row active', 'invoice-summary.pdf · Just now'),
+              makeEl('div', 'sim-file-row', 'wallpaper-4k.png · Last week'),
+            );
+            moveSimCursor(0.42, 0.45, false);
+          }},
+          { label: 'Open invoice-summary.pdf', status: 'Done', cls: 'done', run: async () => {
+            moveSimCursor(0.48, 0.46, true);
+            simWinBody.appendChild(makeEl('p', '', 'Opened newest file with the default viewer.'));
+          }},
+        ],
+        summary: 'Found and opened the latest file in Downloads (invoice-summary.pdf).',
+      };
+    }
+
+    if (/\b(send|email|message|post|delete|remove|buy|pay|purchase|install|command|terminal|shell|restart|shutdown)\b/i.test(low)) {
+      return {
+        kind: 'approval',
+        steps: [
+          { label: 'Prepare requested action', status: 'Done', cls: 'done', run: async () => {
+            setWindowHeader('Action Review', 'Paused for approval', '');
+            simWinBody.replaceChildren(
+              makeEl('strong', '', 'Ready to perform sensitive action'),
+              makeEl('p', '', t),
+              makeEl('p', '', 'Waiting for you to tap Allow or Deny.'),
+            );
+            moveSimCursor(0.5, 0.48, false);
+          }},
+          {
+            label: 'Ask user approval before acting',
+            approval: `CURSORH paused before running: "${t}". Sending, deleting, buying, installing, or running commands always requires your approval first.`,
+            run: async () => {
+              setWindowHeader('Action Review', 'Action completed', '');
+              simWinBody.replaceChildren(
+                makeEl('strong', '', 'Approved and completed'),
+                makeEl('p', '', t),
+              );
+              moveSimCursor(0.56, 0.62, true);
+            },
+            deniedRun: async () => {
+              setWindowHeader('Action Review', 'Action cancelled', '');
+              simWinBody.replaceChildren(
+                makeEl('strong', '', 'Denied by user'),
+                makeEl('p', '', 'No changes were made on your PC.'),
+              );
+            },
+          },
+        ],
+        summary: 'Completed after your approval.',
+        deniedSummary: 'Stopped safely after you denied approval.',
+      };
+    }
+
+    return {
+      kind: 'generic',
+      steps: [
+        { label: `Understand goal: "${t}"`, status: 'Done', cls: 'done', run: async () => {
+          setWindowHeader('Workspace', 'Planning task', '');
+          simWinBody.replaceChildren(
+            makeEl('strong', '', 'Reading task instructions'),
+            makeEl('div', 'sim-editor', `Goal: ${t}`),
+          );
+          moveSimCursor(0.32, 0.34, false);
+        }},
+        { label: 'Capture screen and inspect active windows', status: 'Done', cls: 'done', run: async () => {
+          const ed = simWinBody.querySelector('.sim-editor');
+          if (ed) ed.textContent = `Goal: ${t}\n\n1. Inspecting desktop state…\n2. Selecting direct tools first…`;
+          moveSimCursor(0.68, 0.42, true);
+        }},
+        { label: 'Execute steps on desktop', status: 'Done', cls: 'done', run: async () => {
+          const ed = simWinBody.querySelector('.sim-editor');
+          if (ed) ed.textContent = `Goal: ${t}\n\n1. Desktop state verified\n2. Actions executed\n3. Checking final result…`;
+          moveSimCursor(0.52, 0.64, true);
+        }},
+        { label: 'Confirm result and report back', status: 'Done', cls: 'done', run: async () => {
+          setWindowHeader('Workspace', 'Task complete', '');
+          const ed = simWinBody.querySelector('.sim-editor');
+          if (ed) ed.textContent = `Done: ${t}\n\nAll simulated steps finished cleanly.`;
+          moveSimCursor(0.45, 0.72, false);
+        }},
+      ],
+      summary: `Finished simulated run for "${t}".`,
+    };
+  };
+
+  const stopSimulation = (reason = 'Stopped by user.') => {
+    simRunToken += 1;
+    simRunning = false;
+    if (simTypeTimer) { clearInterval(simTypeTimer); simTypeTimer = null; }
+    aiApprovalBox.hidden = true;
+    aiRunBtn.disabled = false;
+    aiStopBtn.disabled = true;
+    setSimMeta('Stopped');
+    simTaskLeft.textContent = 'Stopped';
+    if (pendingDecision) {
+      const fn = pendingDecision;
+      pendingDecision = null;
+      fn('stop');
+    }
+    if (reason) aiSummaryEl.textContent = reason;
+  };
+
+  const runSimulation = async (rawTask) => {
+    const clean = rawTask.trim();
+    if (!clean) return;
+    stopSimulation('');
+    const token = simRunToken;
+    simRunning = true;
+    aiRunBtn.disabled = true;
+    aiStopBtn.disabled = false;
+    aiApprovalBox.hidden = true;
+    aiSummaryEl.textContent = '';
+    setSimMeta('Working');
+    simTaskLeft.textContent = 'Working';
+    const plan = buildPlan(clean);
+    aiStepsEl.replaceChildren();
+    simTaskRight.textContent = `Step 0 / ${plan.steps.length}`;
+
+    for (let i = 0; i < plan.steps.length; i += 1) {
+      if (token !== simRunToken) return;
+      const step = plan.steps[i];
+      simTaskRight.textContent = `Step ${i + 1} / ${plan.steps.length}`;
+
+      const li = makeEl('li', 'ai-step-item');
+      const main = makeEl('div', 'ai-step-main');
+      main.append(makeEl('span', 'ai-step-num', `${i + 1}.`), makeEl('span', 'ai-step-text', step.label));
+      const stateEl = makeEl('span', 'ai-step-state wait', step.approval ? 'Waiting' : 'Running');
+      li.append(main, stateEl);
+      aiStepsEl.appendChild(li);
+
+      if (step.approval) {
+        if (step.run && i === 0) await step.run(token);
+        aiApprovalDesc.textContent = step.approval;
+        aiApprovalBox.hidden = false;
+        setSimMeta('Approval needed');
+        simTaskLeft.textContent = 'Waiting for approval';
+        const choice = await new Promise((resolve) => { pendingDecision = resolve; });
+        aiApprovalBox.hidden = true;
+        if (token !== simRunToken || choice === 'stop') return;
+        if (choice === 'allow') {
+          setSimMeta('Working');
+          simTaskLeft.textContent = 'Working';
+          stateEl.textContent = 'Allowed';
+          stateEl.className = 'ai-step-state done';
+          if (step.run) await step.run(token);
+          if (!(await waitSim(520, token))) return;
+        } else {
+          stateEl.textContent = 'Denied';
+          stateEl.className = 'ai-step-state stop';
+          if (step.deniedRun) await step.deniedRun(token);
+          simRunning = false;
+          aiRunBtn.disabled = false;
+          aiStopBtn.disabled = true;
+          setSimMeta('Stopped');
+          simTaskLeft.textContent = 'Denied';
+          aiSummaryEl.textContent = plan.deniedSummary || 'Action denied.';
+          return;
+        }
+      } else {
+        if (step.run) await step.run(token);
+        if (!(await waitSim(650, token))) return;
+        stateEl.textContent = step.status || 'Done';
+        stateEl.className = `ai-step-state ${step.cls || 'done'}`;
+      }
+    }
+
+    if (token !== simRunToken) return;
+    simRunning = false;
+    aiRunBtn.disabled = false;
+    aiStopBtn.disabled = true;
+    const finalStatus = plan.kind === 'guardrail' ? 'Blocked' : 'Done';
+    setSimMeta(finalStatus);
+    simTaskLeft.textContent = finalStatus;
+    aiSummaryEl.textContent = plan.summary;
+  };
+
+  aiForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = aiInput.value.trim() || 'Open YouTube and play a Quran recitation';
+    aiInput.value = val;
+    void runSimulation(val);
+  });
+  aiStopBtn.addEventListener('click', () => stopSimulation('Stopped immediately.'));
+  aiAllowBtn.addEventListener('click', () => {
+    if (pendingDecision) {
+      const fn = pendingDecision;
+      pendingDecision = null;
+      fn('allow');
+    }
+  });
+  aiDenyBtn.addEventListener('click', () => {
+    if (pendingDecision) {
+      const fn = pendingDecision;
+      pendingDecision = null;
+      fn('deny');
+    }
+  });
+  document.querySelectorAll('[data-ai-sample]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.aiSample || '';
+      aiInput.value = val;
+      void runSimulation(val);
     });
   });
 })();
@@ -1304,6 +2256,20 @@ if (!canvas || reducedMotion) {
         monCtx.fillStyle = '#64748b';
         monCtx.font = '400 14px monospace';
         monCtx.fillText('Modifiers · Shortcuts · Unicode text', 82, 224);
+      } else if (activeMode === 'ai') {
+        monCtx.fillStyle = '#dbeafe';
+        monCtx.font = '600 18px monospace';
+        monCtx.fillText('Running task on PC…', 82, 146);
+        monCtx.fillStyle = '#88b8ff';
+        monCtx.font = '400 13px monospace';
+        monCtx.fillText('1. Capture screen & inspect UI', 82, 192);
+        monCtx.fillText('2. Choose direct tool first', 82, 224);
+        monCtx.fillText('3. Pause for approval on sensitive steps', 82, 256);
+        const prog = ((t * 0.25) % 1) * 440;
+        monCtx.fillStyle = 'rgba(255,255,255,0.1)';
+        monCtx.fillRect(82, 286, 440, 8);
+        monCtx.fillStyle = '#2878f0';
+        monCtx.fillRect(82, 286, prog, 8);
       } else {
         const ox = 320 + Math.sin(t * 1.5) * 90;
         const oy = 210 + Math.cos(t * 2.1) * 44;
@@ -1355,6 +2321,22 @@ if (!canvas || reducedMotion) {
         }
         phCtx.fillStyle = '#2878f0';
         phCtx.fillRect(20, 412, 216, 40);
+      } else if (activeMode === 'ai') {
+        phCtx.fillStyle = 'rgba(255,255,255,0.05)';
+        phCtx.fillRect(20, 110, 216, 220);
+        phCtx.strokeStyle = 'rgba(136,184,255,0.35)';
+        phCtx.strokeRect(20, 110, 216, 220);
+        phCtx.fillStyle = '#dbeafe';
+        phCtx.font = '600 13px sans-serif';
+        phCtx.fillText('Speak or type', 36, 148);
+        phCtx.fillStyle = '#88b8ff';
+        phCtx.font = '400 11px monospace';
+        phCtx.fillText('Live steps on phone', 36, 178);
+        phCtx.fillText('Stop anytime', 36, 204);
+        phCtx.fillStyle = '#2878f0';
+        phCtx.fillRect(20, 356, 216, 44);
+        phCtx.fillStyle = '#dc2626';
+        phCtx.fillRect(20, 414, 216, 44);
       } else {
         // Sculpted jewel ABXY on phone
         phCtx.fillStyle = '#1b222e';

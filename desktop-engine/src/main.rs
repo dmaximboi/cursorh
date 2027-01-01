@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod agent;
 #[cfg(windows)]
 mod arrow;
 #[cfg(windows)]
@@ -90,7 +91,8 @@ struct Session {
 struct AppState {
     sessions: Mutex<HashMap<String, Session>>,
     active_session_id: Mutex<String>,
-    input: StdMutex<Enigo>,
+    input: Arc<StdMutex<Enigo>>,
+    agent: Arc<agent::AgentManager>,
     host_info: Value,
     local_ips: Vec<String>,
 }
@@ -405,6 +407,7 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
     <button class="tab on" data-tab="pair">Pair</button>
     <button class="tab" data-tab="devices">Devices</button>
     <button class="tab" data-tab="cursor">Cursor</button>
+    <button class="tab" data-tab="ai" id="aiTab">AI</button>
     <button class="tab" data-tab="updates" id="updTab">Updates</button>
     <span id="hostMeta">Desktop Engine</span>
     <a href="https://cursorh.vercel.app/download/android" target="_blank" rel="noreferrer">Get Android App ↗</a>
@@ -485,12 +488,114 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
     <label class="line">Breathing<input type="checkbox" name="breathe"></label>
   </form>
 </section>
+<section class="pane" id="p-ai">
+  <style>
+    .ai-row{display:flex;gap:10px;align-items:center;margin-top:10px}
+    .ai-in{flex:1;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--well);color:var(--text);padding:0 12px;font:inherit;font-size:13px}
+    .ai-in:focus{outline:none;border-color:var(--blue)}
+    .ai-btn{height:38px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+    .ai-btn:hover{border-color:var(--blue)}
+    .ai-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+    .ai-btn.stop{background:#dc2626;border-color:#dc2626;color:#fff}
+    .ai-btn:disabled{opacity:.45;cursor:not-allowed}
+    .ai-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px}
+    .ai-note a{color:var(--blue);text-decoration:underline}
+    .ai-box{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;margin-top:14px}
+    .ai-box.alert{border-color:var(--blue)}
+    .ai-msg{margin-top:8px;font-size:13px;color:var(--text);line-height:1.5}
+    .ai-list{margin-top:8px;border-top:1px solid var(--line)}
+    .ai-item{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;display:flex;justify-content:space-between;gap:10px}
+    .ai-item span{color:var(--text);word-break:break-word}
+    .ai-item small{color:var(--muted);white-space:nowrap}
+    .ai-err{color:#f87171;font-size:12px;margin-top:6px}
+  </style>
+  <h2>AI Assistant (39 Tools · Full-PC Control)</h2>
+  <p class="ai-note">Runs on this PC using your own API key (Google Gemini, OpenAI, DeepSeek, or Anthropic). 39 tools covering 120+ PC actions: files &amp; coding, clipboard, notes, windows, display, system/power, processes, network, browser, media, UI Automation, screenshots, voice, task schedules, and approval-gated shell commands.</p>
+  <div class="ai-box">
+    <label class="line" style="border-bottom:0;padding-top:0">
+      <span>Enable AI assistant <small id="aiStatusLabel">Off</small></span>
+      <input type="checkbox" id="aiEnabled">
+    </label>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px;cursor:pointer">
+      <input type="checkbox" id="aiConsent" style="margin-top:3px">
+      <span>I understand that tasks, screenshots, and voice clips sent to the AI assistant go directly from this PC to my chosen AI provider (Google Gemini, OpenAI, DeepSeek, or Anthropic) using my own API key. CURSORH servers do not see or store them. Read our <a href="https://cursorh.vercel.app/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> and <a href="https://cursorh.vercel.app/terms" target="_blank" rel="noreferrer">Terms</a>.</span>
+    </label>
+  </div>
+  <div class="ai-box">
+    <div class="line" style="border-bottom:0;padding-top:0">
+      <span>AI provider</span>
+      <select class="ai-in" id="aiProvider" style="flex:0 0 240px"></select>
+    </div>
+    <div class="line" style="border-bottom:0;padding:4px 0 0"><span id="aiKeyLabel">API key</span><small id="aiKeyState">Not saved</small></div>
+    <div class="ai-row">
+      <input class="ai-in" type="password" id="aiKeyInput" placeholder="Paste API key (encrypted in OS credential store)" autocomplete="off" spellcheck="false">
+      <button class="ai-btn primary" type="button" id="aiKeySave">Save key</button>
+      <button class="ai-btn" type="button" id="aiKeyDel">Delete key</button>
+    </div>
+    <div id="aiKeyPending" class="ai-box alert" hidden style="margin-top:10px;margin-bottom:0">
+      <div class="label" style="color:var(--text);font-weight:600">Confirm on your phone</div>
+      <div class="ai-msg" id="aiKeyPendingMsg"></div>
+      <div class="ai-row">
+        <button class="ai-btn" type="button" id="aiKeyCancel">Cancel request</button>
+      </div>
+    </div>
+    <div class="line" style="border-bottom:0;padding-bottom:0;margin-top:10px">
+      <span>Model</span>
+      <select class="ai-in" id="aiModel" style="flex:0 0 240px"></select>
+    </div>
+    <div class="ai-row" style="margin-top:8px">
+      <input class="ai-in" type="text" id="aiCustomModel" placeholder="Optional custom model ID (e.g. gpt-5.6)" maxlength="80" autocomplete="off" spellcheck="false">
+      <button class="ai-btn" type="button" id="aiCustomModelBtn">Use model</button>
+    </div>
+    <div class="ai-note">Keys are encrypted in your OS credential store and can never be read back once saved. Changing or deleting a saved key sends an approval prompt to your paired phone. Voice input uses your saved Google Gemini key when available.</div>
+    <div class="ai-err" id="aiKeyErr" hidden></div>
+    <div class="ai-note" id="aiKeyOk" hidden style="color:var(--text)"></div>
+  </div>
+  <div class="ai-box">
+    <div class="label" style="margin-bottom:4px">Give a task</div>
+    <div class="ai-row">
+      <input class="ai-in" type="text" id="aiTaskInput" placeholder="e.g. Open YouTube and search for lofi music, or set volume to 25" maxlength="1200">
+      <button class="ai-btn primary" type="button" id="aiRunBtn">Run</button>
+      <button class="ai-btn stop" type="button" id="aiStopBtn">Stop</button>
+    </div>
+    <div class="ai-note">Stop ends the task right away, even while waiting on the model. Moving your real mouse also stops it.</div>
+    <div class="ai-err" id="aiTaskErr" hidden></div>
+    <div class="ai-msg" id="aiLastMsg" hidden></div>
+    <div id="aiApproval" class="ai-box alert" hidden>
+      <div class="label" style="color:var(--text);font-weight:600">Approval needed</div>
+      <div class="ai-msg" id="aiAppSummary"></div>
+      <div class="ai-note" id="aiAppReason"></div>
+      <div class="ai-row">
+        <button class="ai-btn primary" type="button" id="aiAppAllow">Allow</button>
+        <button class="ai-btn" type="button" id="aiAppDeny">Deny</button>
+      </div>
+    </div>
+    <div id="aiQuestion" class="ai-box alert" hidden>
+      <div class="label" style="color:var(--text);font-weight:600">Question from assistant</div>
+      <div class="ai-msg" id="aiQText"></div>
+      <div class="ai-row">
+        <input class="ai-in" type="text" id="aiQInput" placeholder="Type your reply" maxlength="500">
+        <button class="ai-btn primary" type="button" id="aiQSend">Send reply</button>
+      </div>
+    </div>
+    <div class="ai-list" id="aiSteps"></div>
+  </div>
+  <div class="ai-box">
+    <div class="line" style="border-bottom:0;padding:0">
+      <span>Action log <small id="aiLogCount">0</small></span>
+      <button class="link" type="button" id="aiLogClear">Clear log</button>
+    </div>
+    <div class="ai-list" id="aiLog"></div>
+    <p class="ai-note" id="aiPlatform"></p>
+  </div>
+</section>
 <script>
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
   document.querySelector('main').style.display=t.dataset.tab==='pair'?'':'none';
-  ['devices','cursor','updates'].forEach(n=>document.getElementById('p-'+n).style.display=t.dataset.tab===n?'block':'none');
+  ['devices','cursor','updates','ai'].forEach(n=>document.getElementById('p-'+n).style.display=t.dataset.tab===n?'block':'none');
+  if(t.dataset.tab==='ai')loadAi();
 });
 const line=(left,small,action,run)=>{const r=document.createElement('div');r.className='line';const a=document.createElement('span');a.textContent=left+' ';const s=document.createElement('small');s.textContent=small;a.appendChild(s);r.appendChild(a);if(action){const b=document.createElement('button');b.className='link';b.textContent=action;b.onclick=run;r.appendChild(b)}return r};
 const lasted=ms=>{const s=Math.round(ms/1000);return s<60?s+'s':s<3600?Math.floor(s/60)+'m '+s%60+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'};
@@ -525,8 +630,10 @@ async function load(){
     (d.localIps||[]).forEach(ip=>{
       const addr='http://'+ip+':'+d.port;
       const row=document.createElement('div');row.className='ip';
-      row.innerHTML='<span>'+ip+':'+d.port+'</span><button type="button">Copy</button>';
-      row.querySelector('button').onclick=()=>{navigator.clipboard?.writeText(addr);row.querySelector('button').textContent='Copied';setTimeout(()=>row.querySelector('button').textContent='Copy',1200)};
+      const label=document.createElement('span');label.textContent=ip+':'+d.port;
+      const copyBtn=document.createElement('button');copyBtn.type='button';copyBtn.textContent='Copy';
+      copyBtn.onclick=()=>{navigator.clipboard?.writeText(addr);copyBtn.textContent='Copied';setTimeout(()=>copyBtn.textContent='Copy',1200)};
+      row.append(label,copyBtn);
       ipsEl.appendChild(row);
     });
     document.getElementById('ask').hidden=!d.pending;
@@ -553,6 +660,148 @@ document.getElementById('later').onclick=()=>{dismissed=true;document.getElement
 document.getElementById('checkBtn').onclick=async()=>{say('Checking…');const r=await (await post('/api/update/check')).json();await load();say(r.error||'Checked.')};
 document.querySelectorAll('.doUpdate').forEach(b=>b.onclick=async()=>{document.querySelector('[data-tab=updates]').click();dismissed=true;say('Downloading…');const r=await (await post('/api/update/install')).json();say(r.error||'Follow the prompt on your screen.')});
 load();setInterval(load,1000);
+let aiProvidersSig='',aiCurProvider='gemini',aiModelsProvider='',aiCurAppId='',aiCurQId='';
+const aiErr=(id,msg)=>{const el=document.getElementById(id);el.hidden=!msg;el.textContent=msg||'';};
+const aiNote=(msg)=>{const el=document.getElementById('aiKeyOk');el.hidden=!msg;el.textContent=msg||'';};
+const aiStatusText=s=>({off:'Off',idle:'Ready',running:'Working…',waiting_approval:'Waiting for approval',waiting_answer:'Waiting for reply',done:'Done',stopped:'Stopped',error:'Error'})[s]||s||'Off';
+const renderAiList=(el,items,empty)=>{
+  el.replaceChildren();
+  if(!items||!items.length){const d=document.createElement('div');d.className='ai-note';d.textContent=empty;el.appendChild(d);return;}
+  items.forEach(it=>{
+    const r=document.createElement('div');r.className='ai-item';
+    const a=document.createElement('span');a.textContent=(it.ok===false?'! ':'')+(it.summary||it.tool||'');
+    const b=document.createElement('small');b.textContent=it.detail||(it.n?'#'+it.n:'');
+    r.appendChild(a);r.appendChild(b);el.appendChild(r);
+  });
+};
+async function loadAi(){
+  try{
+    const d=await (await fetch('/api/ai/status',{cache:'no-store'})).json();
+    aiCurProvider=d.provider||'gemini';
+    const provLabel=d.providerLabel||'Google Gemini';
+    document.getElementById('aiEnabled').checked=!!d.enabled;
+    document.getElementById('aiConsent').checked=!!d.consentAccepted;
+    document.getElementById('aiStatusLabel').textContent=aiStatusText(d.status);
+    document.getElementById('aiKeyLabel').textContent=provLabel+' API key';
+    document.getElementById('aiKeyState').textContent=d.hasKey?'Saved (encrypted, hidden)':'No key saved';
+    document.getElementById('aiKeySave').textContent=d.hasKey?'Rotate key':'Save key';
+    document.getElementById('aiKeyDel').disabled=!d.hasKey;
+    document.getElementById('aiTab').textContent=d.running||d.pendingKeyApproval?'AI •':'AI';
+    document.getElementById('aiRunBtn').disabled=!d.enabled||!d.hasKey||!!d.running;
+    document.getElementById('aiStopBtn').disabled=!d.running;
+    document.getElementById('aiPlatform').textContent=d.platformNotes||'';
+    if(Array.isArray(d.providers)){
+      const sig=d.providers.map(p=>p.id).join(',');
+      if(sig!==aiProvidersSig){
+        aiProvidersSig=sig;
+        const psel=document.getElementById('aiProvider');
+        psel.replaceChildren();
+        d.providers.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.label;psel.appendChild(o);});
+      }
+      document.getElementById('aiProvider').value=aiCurProvider;
+    }
+    if(aiModelsProvider!==aiCurProvider&&Array.isArray(d.models)){
+      aiModelsProvider=aiCurProvider;
+      const sel=document.getElementById('aiModel');
+      sel.replaceChildren();
+      d.models.forEach(m=>{const o=document.createElement('option');o.value=m.id;o.textContent=m.label;sel.appendChild(o);});
+    }
+    if(d.model){
+      const sel=document.getElementById('aiModel');
+      const hasOpt=Array.from(sel.options).some(o=>o.value===d.model);
+      if(!hasOpt){const o=document.createElement('option');o.value=d.model;o.textContent=d.model+' (custom)';sel.appendChild(o);}
+      sel.value=d.model;
+    }
+    const pk=d.pendingKeyApproval;
+    document.getElementById('aiKeyPending').hidden=!pk;
+    if(pk){
+      const verb=pk.action==='delete'?'deleting':'changing';
+      document.getElementById('aiKeyPendingMsg').textContent='Waiting for you to tap Allow or Deny on your paired phone for '+verb+' your '+(pk.providerLabel||pk.provider)+' API key.';
+    }
+    const msgEl=document.getElementById('aiLastMsg');
+    msgEl.hidden=!d.lastMessage;msgEl.textContent=d.lastMessage||'';
+    const ap=d.pendingApproval;
+    document.getElementById('aiApproval').hidden=!ap;
+    if(ap){aiCurAppId=ap.id;document.getElementById('aiAppSummary').textContent=ap.summary||'';document.getElementById('aiAppReason').textContent=ap.reason||'';}
+    const pq=d.pendingQuestion;
+    document.getElementById('aiQuestion').hidden=!pq;
+    if(pq){aiCurQId=pq.id;document.getElementById('aiQText').textContent=pq.question||'';}
+    renderAiList(document.getElementById('aiSteps'),(d.steps||[]).slice().reverse(),'No steps yet.');
+    const log=(d.log||[]).slice().reverse();
+    document.getElementById('aiLogCount').textContent=String(log.length);
+    renderAiList(document.getElementById('aiLog'),log,'No logged actions yet.');
+  }catch{}
+}
+document.getElementById('aiConsent').onchange=async e=>{
+  aiErr('aiKeyErr','');aiNote('');
+  await post('/api/ai/config',{consentAccepted:e.target.checked,enabled:e.target.checked?document.getElementById('aiEnabled').checked:false});
+  loadAi();
+};
+document.getElementById('aiEnabled').onchange=async e=>{
+  aiErr('aiKeyErr','');aiNote('');
+  const r=await (await post('/api/ai/config',{enabled:e.target.checked})).json();
+  if(r.error){aiErr('aiKeyErr',r.error);}
+  loadAi();
+};
+document.getElementById('aiProvider').onchange=async e=>{
+  aiErr('aiKeyErr','');aiNote('');
+  aiModelsProvider='';
+  const r=await (await post('/api/ai/config',{provider:e.target.value})).json();
+  if(r.error){aiErr('aiKeyErr',r.error);}
+  loadAi();
+};
+document.getElementById('aiModel').onchange=async e=>{
+  aiErr('aiKeyErr','');aiNote('');
+  const r=await (await post('/api/ai/config',{model:e.target.value})).json();
+  if(r.error){aiErr('aiKeyErr',r.error);}
+  loadAi();
+};
+document.getElementById('aiCustomModelBtn').onclick=async()=>{
+  aiErr('aiKeyErr','');aiNote('');
+  const inp=document.getElementById('aiCustomModel');
+  const val=inp.value.trim();
+  if(!val){aiErr('aiKeyErr','Enter a model ID first.');return;}
+  const r=await (await post('/api/ai/config',{model:val})).json();
+  if(r.error){aiErr('aiKeyErr',r.error);}else{inp.value='';aiNote('Model set to '+val+'.');}
+  loadAi();
+};
+document.getElementById('aiKeySave').onclick=async()=>{
+  aiErr('aiKeyErr','');aiNote('');
+  const inp=document.getElementById('aiKeyInput');
+  const r=await (await post('/api/ai/key',{provider:aiCurProvider,key:inp.value})).json();
+  if(r.error){aiErr('aiKeyErr',r.error);}else{inp.value='';if(r.message)aiNote(r.message);}
+  loadAi();
+};
+document.getElementById('aiKeyDel').onclick=async()=>{
+  aiErr('aiKeyErr','');aiNote('');
+  const r=await (await post('/api/ai/key/delete',{provider:aiCurProvider})).json();
+  if(r.error){aiErr('aiKeyErr',r.error);}else if(r.message){aiNote(r.message);}
+  loadAi();
+};
+document.getElementById('aiKeyCancel').onclick=async()=>{
+  aiErr('aiKeyErr','');aiNote('');
+  await post('/api/ai/key/cancel',{});
+  loadAi();
+};
+const runAiTask=async()=>{
+  aiErr('aiTaskErr','');
+  const inp=document.getElementById('aiTaskInput');
+  const r=await (await post('/api/ai/task',{task:inp.value})).json();
+  if(r.error){aiErr('aiTaskErr',r.error);}else{inp.value='';}
+  loadAi();
+};
+document.getElementById('aiRunBtn').onclick=runAiTask;
+document.getElementById('aiTaskInput').onkeydown=e=>{if(e.key==='Enter')runAiTask();};
+document.getElementById('aiStopBtn').onclick=async()=>{await post('/api/ai/stop',{});loadAi();};
+document.getElementById('aiAppAllow').onclick=async()=>{await post('/api/ai/approve',{id:aiCurAppId,allow:true});loadAi();};
+document.getElementById('aiAppDeny').onclick=async()=>{await post('/api/ai/approve',{id:aiCurAppId,allow:false});loadAi();};
+document.getElementById('aiQSend').onclick=async()=>{
+  const inp=document.getElementById('aiQInput');
+  await post('/api/ai/answer',{id:aiCurQId,text:inp.value});
+  inp.value='';loadAi();
+};
+document.getElementById('aiLogClear').onclick=async()=>{await post('/api/ai/log/clear',{});loadAi();};
+loadAi();setInterval(()=>{if(document.getElementById('p-ai').style.display==='block')loadAi();},1200);
 </script>
 </body>
 </html>"#.to_string();
@@ -704,8 +953,73 @@ async fn run_update(task: fn() -> Result<(), String>) -> Json<Value> {
     Json(json!({ "error": result.err() }))
 }
 
+async fn ai_status(State(st): State<Arc<AppState>>) -> Json<Value> {
+    Json(st.agent.status_json(true))
+}
+
+async fn ai_config(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    match st.agent.update_config(&body) {
+        Ok(()) => Json(json!({ "ok": true })),
+        Err(e) => Json(json!({ "ok": false, "error": e })),
+    }
+}
+
+async fn ai_key_save(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let provider = body["provider"].as_str().unwrap_or("gemini");
+    let key = body["key"].as_str().unwrap_or("");
+    match st.agent.request_key_change(provider, key) {
+        Ok(val) => Json(val),
+        Err(e) => Json(json!({ "ok": false, "error": e })),
+    }
+}
+
+async fn ai_key_delete(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let provider = body["provider"].as_str().unwrap_or("gemini");
+    match st.agent.request_key_delete(provider) {
+        Ok(val) => Json(val),
+        Err(e) => Json(json!({ "ok": false, "error": e })),
+    }
+}
+
+async fn ai_key_cancel(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.agent.cancel_key_approval();
+    Json(json!({ "ok": true }))
+}
+
+async fn ai_task(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let task = body["task"].as_str().unwrap_or("").to_string();
+    match st.agent.start_task(task, "pc", Arc::clone(&st.input)) {
+        Ok(()) => Json(json!({ "ok": true })),
+        Err(e) => Json(json!({ "ok": false, "error": e })),
+    }
+}
+
+async fn ai_stop(State(st): State<Arc<AppState>>) -> Json<Value> {
+    st.agent.stop();
+    Json(json!({ "ok": true }))
+}
+
+async fn ai_approve(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let id = body["id"].as_str().unwrap_or("");
+    let allow = body["allow"].as_bool().unwrap_or(false);
+    let ok = st.agent.answer_approval(id, allow);
+    Json(json!({ "ok": ok }))
+}
+
+async fn ai_answer(State(st): State<Arc<AppState>>, Json(body): Json<Value>) -> Json<Value> {
+    let id = body["id"].as_str().unwrap_or("");
+    let text = body["text"].as_str().unwrap_or("");
+    let ok = st.agent.answer_question(id, text);
+    Json(json!({ "ok": ok }))
+}
+
+async fn ai_log_clear() -> Json<Value> {
+    agent::clear_action_log();
+    Json(json!({ "ok": true }))
+}
+
 async fn ws_route(ws: WebSocketUpgrade, State(st): State<Arc<AppState>>) -> impl IntoResponse {
-    ws.max_message_size(128 * 1024)
+    ws.max_message_size(1024 * 1024)
         .on_upgrade(move |socket| handle_socket(socket, st))
 }
 
@@ -815,6 +1129,13 @@ async fn handle_socket(raw: WebSocket, st: Arc<AppState>) {
             .to_string(),
         ))
         .await;
+    let init_ai = json!({
+        "v": PROTOCOL,
+        "type": "ai_status",
+        "state": st.agent.status_json(false)
+    })
+    .to_string();
+    let _ = socket.send(Message::Text(init_ai)).await;
 
     let mut last_seq = 0u64;
     let mut media_sent = 0u64;
@@ -836,14 +1157,38 @@ async fn handle_socket(raw: WebSocket, st: Arc<AppState>) {
     let mut scroll_rem_y = 0.0_f64;
 
     // A sleeping phone can vanish without closing, so give up on silence.
-    while let Ok(Some(Ok(msg))) =
-        tokio::time::timeout(std::time::Duration::from_secs(20), socket.recv()).await
-    {
-        // The same phone reconnected on a newer socket.
+    let mut ai_rx = st.agent.subscribe();
+    let init_ai = json!({"v": PROTOCOL, "type": "ai_status", "state": st.agent.status_json(false)}).to_string();
+    let _ = socket.send(Message::Text(init_ai)).await;
+    let mut last_rx = tokio::time::Instant::now();
+    loop {
         if !owns_slot(conn) {
             break;
         }
-        // Phones ping every few seconds, so this arrives soon after a change.
+        let remaining = std::time::Duration::from_secs(20).saturating_sub(last_rx.elapsed());
+        if remaining.is_zero() {
+            break;
+        }
+        let msg = tokio::select! {
+            ev = ai_rx.recv() => {
+                match ev {
+                    Ok(payload) => {
+                        let _ = socket.send(Message::Text(payload.to_string())).await;
+                        continue;
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => continue,
+                }
+            }
+            res = tokio::time::timeout(remaining, socket.recv()) => {
+                let Ok(Some(Ok(msg))) = res else {
+                    break;
+                };
+                last_rx = tokio::time::Instant::now();
+                msg
+            }
+        };
+        // Push media updates promptly.
         let changed = {
             let media = MEDIA.lock().unwrap();
             (media.0 != media_sent).then(|| media.clone())
@@ -884,6 +1229,50 @@ async fn handle_socket(raw: WebSocket, st: Arc<AppState>) {
                             json!({"v":PROTOCOL,"type":"pong","t":v["t"]}).to_string(),
                         ))
                         .await;
+                    continue;
+                }
+                if v["type"] == "ai_status_get" {
+                    let text = json!({"v":PROTOCOL,"type":"ai_status","state":st.agent.status_json(false)}).to_string();
+                    let _ = socket.send(Message::Text(text)).await;
+                    continue;
+                }
+                if v["type"] == "ai_task" {
+                    let task = v["task"].as_str().unwrap_or("").to_string();
+                    if let Err(e) = st.agent.start_task(task, "phone", Arc::clone(&st.input)) {
+                        let text = json!({"v":PROTOCOL,"type":"ai_error","message":e}).to_string();
+                        let _ = socket.send(Message::Text(text)).await;
+                    }
+                    continue;
+                }
+                if v["type"] == "ai_stop" {
+                    st.agent.stop();
+                    continue;
+                }
+                if v["type"] == "ai_approve" {
+                    let id = v["id"].as_str().unwrap_or("");
+                    let allow = v["allow"].as_bool().unwrap_or(false);
+                    st.agent.answer_approval(id, allow);
+                    continue;
+                }
+                if v["type"] == "ai_key_approve" {
+                    let id = v["id"].as_str().unwrap_or("");
+                    let allow = v["allow"].as_bool().unwrap_or(false);
+                    st.agent.answer_key_approval(id, allow);
+                    continue;
+                }
+                if v["type"] == "ai_answer" {
+                    let id = v["id"].as_str().unwrap_or("");
+                    let text = v["text"].as_str().unwrap_or("");
+                    st.agent.answer_question(id, text);
+                    continue;
+                }
+                if v["type"] == "ai_voice" {
+                    let mime = v["mimeType"].as_str().unwrap_or("");
+                    let data = v["data"].as_str().unwrap_or("");
+                    if let Err(e) = st.agent.transcribe_voice(mime, data) {
+                        let text = json!({"v":PROTOCOL,"type":"ai_error","message":e}).to_string();
+                        let _ = socket.send(Message::Text(text)).await;
+                    }
                     continue;
                 }
                 if v["type"] == "unpair" {
@@ -1026,15 +1415,17 @@ async fn local_only(
     next: Next,
 ) -> Response {
     let allowed = [format!("127.0.0.1:{PORT}"), format!("localhost:{PORT}")];
-    let (host_ok, origin_ok) = {
+    let (host_ok, origin_ok, fetch_site_ok) = {
         let value = |name| request.headers().get(name).and_then(|h| h.to_str().ok());
         (
             value(header::HOST).is_some_and(|h| allowed.iter().any(|a| a == h)),
             value(header::ORIGIN)
                 .is_none_or(|o| allowed.iter().any(|a| o == format!("http://{a}"))),
+            value(header::HeaderName::from_static("sec-fetch-site"))
+                .is_none_or(|s| s != "cross-site"),
         )
     };
-    if peer.ip().is_loopback() && host_ok && origin_ok {
+    if peer.ip().is_loopback() && host_ok && origin_ok && fetch_site_ok {
         next.run(request).await
     } else {
         StatusCode::FORBIDDEN.into_response()
@@ -1098,7 +1489,7 @@ async fn quit() -> StatusCode {
     StatusCode::NO_CONTENT
 }
 
-fn map_key(key: &str, code: &str) -> Option<Key> {
+pub(crate) fn map_key(key: &str, code: &str) -> Option<Key> {
     Some(match key.to_lowercase().as_str() {
         "control" | "ctrl" => Key::Control,
         "shift" => Key::Shift,
@@ -1241,7 +1632,7 @@ fn apply_gamepad(e: &mut Enigo, held_keys: &mut HashSet<Key>, p: &Value) -> Resu
     set_key(e, held_keys, key, action == "down")
 }
 
-fn apply_media(e: &mut Enigo, command: &str) -> Result<(), String> {
+pub(crate) fn apply_media(e: &mut Enigo, command: &str) -> Result<(), String> {
     let key = match command {
         "play_pause" => Key::MediaPlayPause,
         "prev" => Key::MediaPrevTrack,
@@ -1517,7 +1908,8 @@ async fn main() {
     let st = Arc::new(AppState {
         sessions: Mutex::new(HashMap::new()),
         active_session_id: Mutex::new(String::new()),
-        input: StdMutex::new(input),
+        input: Arc::new(StdMutex::new(input)),
+        agent: agent::AgentManager::new(),
         host_info,
         local_ips,
     });
@@ -1538,15 +1930,27 @@ async fn main() {
         .route("/api/approve", post(approve))
         .route("/api/update/check", post(|| run_update(update::check)))
         .route("/api/update/install", post(|| run_update(update::install)))
+        .route("/api/ai/status", get(ai_status))
+        .route("/api/ai/config", post(ai_config))
+        .route("/api/ai/key", post(ai_key_save))
+        .route("/api/ai/key/delete", post(ai_key_delete))
+        .route("/api/ai/key/cancel", post(ai_key_cancel))
+        .route("/api/ai/task", post(ai_task))
+        .route("/api/ai/stop", post(ai_stop))
+        .route("/api/ai/approve", post(ai_approve))
+        .route("/api/ai/answer", post(ai_answer))
+        .route("/api/ai/log/clear", post(ai_log_clear))
         .route_layer(middleware::from_fn(local_only));
-    let app = Router::new()
+    let public = Router::new()
         .route("/cursorh-logo-white.svg", get(logo_svg))
         .route("/api/health", get(health))
         .route("/api/discover", get(discover))
         .route("/ws", get(ws_route))
-        .merge(admin)
-        .with_state(st.clone())
         .layer(cors);
+    let app = Router::new()
+        .merge(public)
+        .merge(admin)
+        .with_state(st.clone());
 
     let addr = SocketAddr::from(([0, 0, 0, 0], PORT));
     println!(

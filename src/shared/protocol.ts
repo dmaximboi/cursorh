@@ -14,7 +14,7 @@ export type ConnectionState =
 
 export type TransportType = 'wifi_ws' | 'bluetooth_hid';
 
-export type SurfaceId = 'home' | 'keyboard' | 'mouse' | 'cursor' | 'control';
+export type SurfaceId = 'home' | 'keyboard' | 'mouse' | 'cursor' | 'control' | 'ai';
 
 export type ControlToolId =
   | 'media'
@@ -322,6 +322,68 @@ export interface NowPlayingState {
   thumbnailDataUrl: string | null;
 }
 
+export interface AiStep {
+  n: number;
+  ts: number;
+  tool: string;
+  summary: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface AiApproval {
+  id: string;
+  tool: string;
+  summary: string;
+  reason: string;
+}
+
+export interface AiQuestion {
+  id: string;
+  question: string;
+}
+
+export type AiProviderId = 'gemini' | 'openai' | 'deepseek' | 'anthropic';
+
+export interface AiProviderInfo {
+  id: AiProviderId;
+  label: string;
+  defaultModel: string;
+  supportsVoice: boolean;
+  models: Array<{id: string; label: string}>;
+}
+
+export interface AiKeyApproval {
+  id: string;
+  provider: AiProviderId | string;
+  providerLabel: string;
+  action: 'change' | 'delete';
+  expiresAt: number;
+}
+
+export interface AiStateSnapshot {
+  enabled: boolean;
+  consentAccepted: boolean;
+  hasKey: boolean;
+  keysByProvider?: Record<string, boolean>;
+  provider: string;
+  providerLabel?: string;
+  providers?: AiProviderInfo[];
+  model: string;
+  status: 'off' | 'idle' | 'running' | 'waiting_approval' | 'waiting_answer' | 'done' | 'stopped' | 'error' | string;
+  running: boolean;
+  task: string;
+  stepCount: number;
+  maxSteps: number;
+  tokensUsed: number;
+  lastMessage: string | null;
+  steps: AiStep[];
+  pendingApproval: AiApproval | null;
+  pendingQuestion: AiQuestion | null;
+  pendingKeyApproval?: AiKeyApproval | null;
+  platformNotes?: string;
+}
+
 export type ClientEnvelope =
   | {
       v: string;
@@ -335,6 +397,13 @@ export type ClientEnvelope =
   | { v: string; type: 'ping'; t: number }
   | { v: string; type: 'input'; seq: number; payload: InputPayload }
   | { v: string; type: 'media_state'; state: NowPlayingState }
+  | { v: string; type: 'ai_status_get' }
+  | { v: string; type: 'ai_task'; task: string }
+  | { v: string; type: 'ai_stop' }
+  | { v: string; type: 'ai_approve'; id: string; allow: boolean }
+  | { v: string; type: 'ai_key_approve'; id: string; allow: boolean }
+  | { v: string; type: 'ai_answer'; id: string; text: string }
+  | { v: string; type: 'ai_voice'; mimeType: string; data: string }
   | { v: string; type: 'disconnect' };
 
 export interface ForwardedInputEvent {
@@ -373,6 +442,9 @@ export type ServerEnvelope =
   | { v: string; type: 'pong'; t: number; serverTime: number }
   | { v: string; type: 'input_event'; event: ForwardedInputEvent }
   | { v: string; type: 'media_state'; state: NowPlayingState }
+  | { v: string; type: 'ai_status'; state: AiStateSnapshot }
+  | { v: string; type: 'ai_transcript'; text: string }
+  | { v: string; type: 'ai_error'; message: string }
   | { v: string; type: 'controller_joined'; controller: ConnectedControllerSummary }
   | { v: string; type: 'controller_left'; deviceId: string; reason: string }
   | { v: string; type: 'host_status'; online: boolean }

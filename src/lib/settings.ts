@@ -68,7 +68,7 @@ export interface CursorhSettings {
 
   // Last surface preference
   restoreLastSurface: boolean;
-  lastSurface: 'home' | 'keyboard' | 'mouse' | 'cursor' | 'control';
+  lastSurface: 'home' | 'keyboard' | 'mouse' | 'cursor' | 'control' | 'ai';
 }
 
 export const DEFAULT_SETTINGS: CursorhSettings = {

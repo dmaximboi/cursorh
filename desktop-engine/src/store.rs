@@ -20,7 +20,10 @@ fn defaults() -> Value {
     json!({
         "devices": [],
         "history": [],
-        "cursor": {"enabled": true, "style": "ring", "color": "#2878f0", "size": 46, "breathe": true}
+        "cursor": {"enabled": true, "style": "ring", "color": "#2878f0", "size": 46, "breathe": true},
+        "ai": {"enabled": false, "consentAccepted": false, "provider": "gemini", "model": "gemini-helium"},
+        "aiLog": [],
+        "aiSchedules": []
     })
 }
 
@@ -30,7 +33,7 @@ pub fn load() {
         .map_err(|_| ())
         .and_then(|s| serde_json::from_str::<Value>(&s).map_err(|_| ()))
     {
-        for key in ["devices", "history", "cursor", "key"] {
+        for key in ["devices", "history", "cursor", "key", "ai", "aiLog", "aiSchedules"] {
             if !saved[key].is_null() {
                 v[key] = saved[key].clone();
             }

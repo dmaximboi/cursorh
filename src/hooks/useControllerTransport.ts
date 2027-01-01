@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {
   PROTOCOL_VERSION,
   type ActiveHostSessionSummary,
+  type AiStateSnapshot,
   type ClientEnvelope,
   type ConnectionState,
   type HostInfo,
@@ -63,6 +64,10 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
   const [hostInfo, setHostInfo] = useState<HostInfo | null>(null);
   const [hostOnline, setHostOnline] = useState<boolean>(false);
   const [nowPlaying, setNowPlaying] = useState<NowPlayingState | null>(null);
+  const [aiState, setAiState] = useState<AiStateSnapshot | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiTranscript, setAiTranscript] = useState<string | null>(null);
+  const [aiTranscribing, setAiTranscribing] = useState<boolean>(false);
   const [deviceId, setDeviceId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [endpointUrl, setEndpointUrl] = useState<string>('');
@@ -176,6 +181,65 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     }
     sendInput({type: 'release_all'});
   }, [sendInput]);
+
+  const requestAiStatus = useCallback(() => {
+    rawSend({v: PROTOCOL_VERSION, type: 'ai_status_get'});
+  }, [rawSend]);
+
+  const sendAiTask = useCallback(
+    (task: string): boolean => {
+      setAiError(null);
+      return rawSend({v: PROTOCOL_VERSION, type: 'ai_task', task});
+    },
+    [rawSend],
+  );
+
+  const sendAiStop = useCallback((): boolean => {
+    return rawSend({v: PROTOCOL_VERSION, type: 'ai_stop'});
+  }, [rawSend]);
+
+  const sendAiApproval = useCallback(
+    (id: string, allow: boolean): boolean => {
+      return rawSend({v: PROTOCOL_VERSION, type: 'ai_approve', id, allow});
+    },
+    [rawSend],
+  );
+
+  const sendAiKeyApprove = useCallback(
+    (id: string, allow: boolean): boolean => {
+      return rawSend({v: PROTOCOL_VERSION, type: 'ai_key_approve', id, allow});
+    },
+    [rawSend],
+  );
+
+  const sendAiAnswer = useCallback(
+    (id: string, text: string): boolean => {
+      return rawSend({v: PROTOCOL_VERSION, type: 'ai_answer', id, text});
+    },
+    [rawSend],
+  );
+
+  const clearAiError = useCallback(() => {
+    setAiError(null);
+  }, []);
+
+  const clearAiTranscript = useCallback(() => {
+    setAiTranscript(null);
+    setAiTranscribing(false);
+  }, []);
+
+  const sendAiVoice = useCallback(
+    (mimeType: string, data: string): boolean => {
+      setAiError(null);
+      setAiTranscript(null);
+      const sent = rawSend({v: PROTOCOL_VERSION, type: 'ai_voice', mimeType, data});
+      if (sent) {
+        setAiTranscribing(true);
+      }
+      return sent;
+    },
+    [rawSend],
+  );
 
   const openSocket = useCallback(
     (creds: ControllerSessionCredentials, isReconnect = false) => {
@@ -330,6 +394,25 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
 
         if (msg.type === 'media_state') {
           setNowPlaying(msg.state);
+          return;
+        }
+
+        if (msg.type === 'ai_status') {
+          setAiState(msg.state);
+          if (msg.state.running) setAiError(null);
+          return;
+        }
+
+        if (msg.type === 'ai_transcript') {
+          setAiTranscribing(false);
+          setAiTranscript(msg.text);
+          setAiError(null);
+          return;
+        }
+
+        if (msg.type === 'ai_error') {
+          setAiTranscribing(false);
+          setAiError(msg.message);
           return;
         }
 
@@ -503,6 +586,10 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     wsRef.current = null;
     setState('disconnected');
     setHostOnline(false);
+    setAiState(null);
+    setAiError(null);
+    setAiTranscript(null);
+    setAiTranscribing(false);
     setLatencyMs(null);
     setLastDisconnectReason('Disconnected by user');
   }, [clearTimers, rawSend, sendInput]);
@@ -609,6 +696,10 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     hostInfo,
     hostOnline,
     nowPlaying,
+    aiState,
+    aiError,
+    aiTranscript,
+    aiTranscribing,
     deviceId,
     sessionId,
     endpointUrl,
@@ -627,5 +718,14 @@ export function useControllerTransport(options: UseControllerTransportOptions) {
     sendInput,
     queueMouseMove,
     releaseAll,
+    requestAiStatus,
+    sendAiTask,
+    sendAiStop,
+    sendAiApproval,
+    sendAiKeyApprove,
+    sendAiAnswer,
+    sendAiVoice,
+    clearAiError,
+    clearAiTranscript,
   };
 }

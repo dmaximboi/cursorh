@@ -30,10 +30,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install Linux input dependencies
+      - name: Install Linux input and capture dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxdo-dev libx11-dev libxtst-dev
+        run: sudo apt-get update && sudo apt-get install -y libxdo-dev libx11-dev libxtst-dev libdbus-1-dev pkg-config libclang-dev libxcb1-dev libxrandr-dev libpipewire-0.3-dev libwayland-dev
       - uses: dtolnay/rust-toolchain@stable
+      - name: Run desktop engine tests
+        working-directory: desktop-engine
+        run: cargo test
       - name: Build native desktop engine
         working-directory: desktop-engine
         run: cargo build --release
