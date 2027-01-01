@@ -552,6 +552,12 @@ export function SettingsView({
 
               <div className="pt-2">
                 <ToggleRow
+                  label="Camera mouse"
+                  description="Move the Mouse tab with the rear camera instead of the motion sensor. Point it at something with detail."
+                  checked={settings.mouseCamera}
+                  onChange={(mouseCamera) => onUpdateSettings({mouseCamera})}
+                />
+                <ToggleRow
                   label="Mouse buttons at the top"
                   description="Put Left and Right Click above the touchpad"
                   checked={settings.buttonsOnTop}

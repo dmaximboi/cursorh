@@ -33,6 +33,7 @@ export interface CursorhSettings {
 
   // Mouse
   motionMode: MotionMode;
+  mouseCamera: boolean;
   airSensitivity: number;
   airSensitivityX: number;
   airSensitivityY: number;
@@ -85,6 +86,7 @@ export const DEFAULT_SETTINGS: CursorhSettings = {
   surfaceTexture: true,
 
   motionMode: 'air',
+  mouseCamera: false,
   airSensitivity: 1.4,
   airSensitivityX: 1.0,
   airSensitivityY: 1.0,

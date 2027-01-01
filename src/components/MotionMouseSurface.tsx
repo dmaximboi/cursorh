@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {startCameraMotion} from '../lib/cameraMotion';
 import type {InputPayload, MotionSource} from '../shared/protocol';
 import type {CursorhSettings} from '../lib/settings';
 import {triggerHaptic, triggerMechanicalClick} from '../lib/audioHaptics';
@@ -92,7 +93,7 @@ export function MotionMouseSurface({
 
   // Real Air Mouse orientation tracking
   useEffect(() => {
-    if (!isActive || !connected || sensorStatus !== 'active') return;
+    if (settings.mouseCamera || !isActive || !connected || sensorStatus !== 'active') return;
     lastOrientationRef.current = null;
     let lastTime = performance.now();
 
@@ -157,6 +158,43 @@ export function MotionMouseSurface({
     settings.airSensitivity,
     settings.airSensitivityX,
     settings.airSensitivityY,
+  ]);
+
+  // Camera mode: the rear camera measures how the phone moves.
+  useEffect(() => {
+    if (!settings.mouseCamera || !isActive || !connected || sensorStatus !== 'active' || paused) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    startCameraMotion((x, y) => {
+      if (performance.now() < freezeUntilRef.current) return;
+      const gain = settings.airSensitivity * 14;
+      onQueueMove(
+        x * gain * settings.airSensitivityX * (settings.airInvertX ? -1 : 1),
+        y * gain * settings.airSensitivityY * (settings.airInvertY ? -1 : 1),
+        'desk',
+      );
+    })
+      .then((end) => {
+        if (cancelled) end();
+        else stop = end;
+      })
+      .catch(() => setStatusMessage('Camera not available. Allow camera access for CURSORH.'));
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [
+    settings.mouseCamera,
+    isActive,
+    connected,
+    sensorStatus,
+    paused,
+    onQueueMove,
+    settings.airSensitivity,
+    settings.airSensitivityX,
+    settings.airSensitivityY,
+    settings.airInvertX,
+    settings.airInvertY,
   ]);
 
   const startAirMouse = async () => {
@@ -528,8 +566,8 @@ export function MotionMouseSurface({
           {sensorStatus === 'active'
             ? paused
               ? 'Resume motion'
-              : 'Air Mouse active'
-            : 'Enable Air Mouse'}
+              : `${settings.mouseCamera ? 'Camera' : 'Air'} Mouse active`
+            : `Enable ${settings.mouseCamera ? 'Camera' : 'Air'} Mouse`}
         </button>
 
         {sensorStatus === 'active' && (
