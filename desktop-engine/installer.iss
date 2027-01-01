@@ -13,7 +13,7 @@ OutputDir=..\dist
 OutputBaseFilename=CURSORH-Setup
 SetupIconFile=assets\cursorh.ico
 UninstallDisplayIcon={app}\CURSORH.exe
-CloseApplications=force
+CloseApplications=no
 WizardStyle=modern
 
 [Tasks]
@@ -38,3 +38,12 @@ Filename: "{app}\CURSORH.exe"; Description: "Open CURSORH"; Flags: postinstall n
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im CURSORH.exe"; Flags: runhidden; RunOnceId: "stop"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=CURSORH"; Flags: runhidden; RunOnceId: "firewall"
+
+[Code]
+// Close a running copy first, so updating can replace it.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im CURSORH.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Result := '';
+end;

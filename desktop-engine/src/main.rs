@@ -6,6 +6,7 @@ mod media;
 mod overlay;
 mod secure;
 mod store;
+mod update;
 
 use axum::{
     extract::{
@@ -347,6 +348,9 @@ async fn status_json(State(st): State<Arc<AppState>>) -> Json<Value> {
         "localIps": st.local_ips,
         "devices": devices,
         "pending": PENDING.lock().unwrap().as_ref().map(|(name, ..)| name.clone()),
+        "version": update::VERSION,
+        "latest": update::latest(),
+        "updateAvailable": update::available(),
         "pendingCode": PENDING.lock().unwrap().as_ref().map(|p| p.2.clone())
     }))
 }
@@ -397,6 +401,7 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
     <button class="tab on" data-tab="pair">Pair</button>
     <button class="tab" data-tab="devices">Devices</button>
     <button class="tab" data-tab="cursor">Cursor</button>
+    <button class="tab" data-tab="updates" id="updTab">Updates</button>
     <span id="hostMeta">Desktop Engine</span>
     <a href="https://cursorh.vercel.app/download/android" target="_blank" rel="noreferrer">Get Android App ↗</a>
   </nav>
@@ -415,6 +420,18 @@ p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes out{to{opacity:0;visibility:hidden}}
 </style>
 <div id="splash"><img src="/cursorh-logo-white.svg" alt=""><i></i></div>
+<div id="upd" class="card" hidden style="position:fixed;right:16px;bottom:16px;width:min(320px,90vw);z-index:9;border-color:var(--blue)">
+  <h1>Update available</h1>
+  <p>CURSORH <b class="newV"></b> is ready.</p>
+  <div style="display:flex;gap:12px"><button class="btn doUpdate" type="button">Update now</button><button class="btn" id="later" type="button" style="background:var(--line)">Later</button></div>
+</div>
+<div class="pane" id="p-updates">
+  <h2>Updates</h2>
+  <div class="line"><span>Installed version</span><b id="curV"></b></div>
+  <div class="line"><span>Latest version</span><b id="latV">Not checked</b></div>
+  <p id="updMsg" style="font-size:13px;color:var(--muted)"></p>
+  <div style="display:flex;gap:12px"><button class="btn" id="checkBtn" type="button">Check now</button><button class="btn doUpdate" id="updBtn" type="button" hidden>Update now</button></div>
+</div>
 <div id="ask" class="card" hidden style="width:min(640px,92vw);margin:24px auto 0;border-color:var(--blue)">
   <h1>Allow this device?</h1>
   <p><b id="askName"></b> wants to control this PC. Allow it only if your phone shows <b id="askCode" style="font-size:20px;letter-spacing:.1em"></b></p>
@@ -466,7 +483,7 @@ const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/js
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
   document.querySelector('main').style.display=t.dataset.tab==='pair'?'':'none';
-  ['devices','cursor'].forEach(n=>document.getElementById('p-'+n).style.display=t.dataset.tab===n?'block':'none');
+  ['devices','cursor','updates'].forEach(n=>document.getElementById('p-'+n).style.display=t.dataset.tab===n?'block':'none');
 });
 const line=(left,small,action,run)=>{const r=document.createElement('div');r.className='line';const a=document.createElement('span');a.textContent=left+' ';const s=document.createElement('small');s.textContent=small;a.appendChild(s);r.appendChild(a);if(action){const b=document.createElement('button');b.className='link';b.textContent=action;b.onclick=run;r.appendChild(b)}return r};
 const lasted=ms=>{const s=Math.round(ms/1000);return s<60?s+'s':s<3600?Math.floor(s/60)+'m '+s%60+'s':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'};
@@ -506,6 +523,12 @@ async function load(){
       ipsEl.appendChild(row);
     });
     document.getElementById('ask').hidden=!d.pending;
+    document.getElementById('curV').textContent=d.version;
+    document.getElementById('latV').textContent=d.latest||'Not checked';
+    document.querySelectorAll('.newV').forEach(e=>e.textContent=d.latest);
+    document.getElementById('updBtn').hidden=!d.updateAvailable;
+    document.getElementById('upd').hidden=!d.updateAvailable||dismissed;
+    document.getElementById('updTab').textContent=d.updateAvailable?'Updates •':'Updates';
     document.getElementById('askName').textContent=d.pending||'';
     document.getElementById('askCode').textContent=d.pendingCode||'';
     devEl.innerHTML='';
@@ -517,6 +540,11 @@ document.getElementById('regenBtn').onclick=async()=>{await fetch('/api/pair/cre
 const answer=async allow=>{await post('/api/approve',{allow});document.getElementById('ask').hidden=true};
 document.getElementById('allowBtn').onclick=()=>answer(true);
 document.getElementById('denyBtn').onclick=()=>answer(false);
+let dismissed=false;
+const say=t=>document.getElementById('updMsg').textContent=t;
+document.getElementById('later').onclick=()=>{dismissed=true;document.getElementById('upd').hidden=true};
+document.getElementById('checkBtn').onclick=async()=>{say('Checking…');const r=await (await post('/api/update/check')).json();await load();say(r.error||'Checked.')};
+document.querySelectorAll('.doUpdate').forEach(b=>b.onclick=async()=>{document.querySelector('[data-tab=updates]').click();dismissed=true;say('Downloading…');const r=await (await post('/api/update/install')).json();say(r.error||'Follow the prompt on your screen.')});
 load();setInterval(load,1000);
 </script>
 </body>
@@ -662,6 +690,11 @@ async fn approve(Json(body): Json<Value>) -> StatusCode {
         }
         None => StatusCode::NOT_FOUND,
     }
+}
+
+async fn run_update(task: fn() -> Result<(), String>) -> Json<Value> {
+    let result = tokio::task::spawn_blocking(task).await.unwrap_or_else(|e| Err(e.to_string()));
+    Json(json!({ "error": result.err() }))
 }
 
 async fn ws_route(ws: WebSocketUpgrade, State(st): State<Arc<AppState>>) -> impl IntoResponse {
@@ -1482,6 +1515,8 @@ async fn main() {
         .route("/api/cursor", post(save_cursor))
         .route("/api/quit", post(quit))
         .route("/api/approve", post(approve))
+        .route("/api/update/check", post(|| run_update(update::check)))
+        .route("/api/update/install", post(|| run_update(update::install)))
         .route_layer(middleware::from_fn(local_only));
     let app = Router::new()
         .route("/cursorh-logo-white.svg", get(logo_svg))
@@ -1508,6 +1543,7 @@ async fn main() {
     };
     store::load();
     restore(&st).await;
+    update::start();
     #[cfg(windows)]
     overlay::start();
     #[cfg(windows)]

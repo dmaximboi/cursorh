@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["desktop-engine/**", ".github/workflows/desktop-engines.yml"]
+    paths: ["desktop-engine/**", "package.json", ".github/workflows/desktop-engines.yml"]
 permissions:
   contents: write
 jobs:
@@ -49,6 +49,11 @@ jobs:
           choco install innosetup -y --no-progress
           $p = Get-Content package.json | ConvertFrom-Json
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$($p.version).$($p.build)" desktop-engine\installer.iss
+      - name: Write version and checksum for in-app updates
+        shell: bash
+        run: |
+          python3 -c "import json;p=json.load(open('package.json'));print(f\"{p['version']}.{p['build']}\")" > dist/version-${{ matrix.name }}.txt || python -c "import json;p=json.load(open('package.json'));print(f\"{p['version']}.{p['build']}\")" > dist/version-${{ matrix.name }}.txt
+          if [ -f dist/CURSORH-Setup.exe ]; then sha256sum dist/CURSORH-Setup.exe | cut -d' ' -f1 > dist/CURSORH-Setup.exe.sha256; fi
       - name: Bundle macOS app (opens without a Terminal window)
         if: runner.os == 'macOS'
         run: |
