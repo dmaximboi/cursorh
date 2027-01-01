@@ -397,6 +397,11 @@ export function SettingsView({
                 checked={settings.restoreLastSurface}
                 onChange={(restoreLastSurface) => onUpdateSettings({restoreLastSurface})}
               />
+              <p className="pt-3 text-xs text-[var(--text-muted)] flex flex-wrap gap-x-4 gap-y-2">
+                {[['Privacy', 'https://cursorh.vercel.app/privacy'], ['Terms', 'https://cursorh.vercel.app/terms'], ['Want to build such? DM us', 'https://www.digital26.online/contact']].map(([name, url]) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="underline">{name}</a>
+                ))}
+              </p>
             </div>
           )}
 

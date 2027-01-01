@@ -42,6 +42,13 @@ jobs:
         run: |
           mkdir -p dist
           cp "desktop-engine/target/release/${{ matrix.binary }}" "dist/${{ matrix.asset }}"
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $p = Get-Content package.json | ConvertFrom-Json
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$($p.version).$($p.build)" desktop-engine\installer.iss
       - name: Bundle macOS app (opens without a Terminal window)
         if: runner.os == 'macOS'
         run: |
@@ -77,5 +84,4 @@ jobs:
           make_latest: false
           overwrite_files: true
           files: dist/*
-          body: "Native CURSORH desktop engine. Run the executable and scan its one-time QR code from CURSORH Mobile. The local HTTP/WebSocket link is authenticated but not end-to-end encrypted; use a trusted private network."
-
+          body: "CURSORH desktop. Windows: run CURSORH-Setup.exe. Then pair from the CURSORH phone app and press Allow on the PC. The phone link is encrypted."
