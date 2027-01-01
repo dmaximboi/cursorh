@@ -49,6 +49,17 @@ jobs:
           choco install innosetup -y --no-progress
           $p = Get-Content package.json | ConvertFrom-Json
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$($p.version).$($p.build)" desktop-engine\installer.iss
+      - name: Package Linux installer (.deb)
+        if: runner.os == 'Linux'
+        run: |
+          VER=$(python3 -c "import json;p=json.load(open('package.json'));print(p['version']+'.'+str(p['build']))")
+          D=deb
+          mkdir -p $D/DEBIAN $D/usr/bin $D/usr/share/applications $D/usr/share/pixmaps dist
+          cp desktop-engine/target/release/cursorh-engine $D/usr/bin/cursorh
+          cp desktop-engine/assets/icon.png $D/usr/share/pixmaps/cursorh.png
+          printf 'Package: cursorh\nVersion: %s\nArchitecture: amd64\nMaintainer: The Digital 26 by Maxim\nDepends: libxdo3, libx11-6, libxtst6\nRecommends: playerctl\nDescription: Control this computer from your phone\n' "$VER" > $D/DEBIAN/control
+          printf '[Desktop Entry]\nType=Application\nName=CURSORH\nExec=cursorh\nIcon=cursorh\nCategories=Utility;\n' > $D/usr/share/applications/cursorh.desktop
+          dpkg-deb --build --root-owner-group $D dist/CURSORH-Linux.deb
       - name: Write version and checksum for in-app updates
         shell: bash
         run: |
@@ -75,6 +86,9 @@ jobs:
           PLIST
           codesign --force --deep -s - bundle/CURSORH.app
           ditto -c -k --keepParent bundle/CURSORH.app dist/CURSORH-macOS.zip
+          # Disk image: drag CURSORH onto Applications to install.
+          ln -s /Applications bundle/Applications
+          hdiutil create -volname CURSORH -srcfolder bundle -ov -format UDZO dist/CURSORH-macOS.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: CURSORH-Desktop-${{ matrix.name }}
