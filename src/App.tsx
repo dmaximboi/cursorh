@@ -1,4 +1,5 @@
 import {App as CapacitorApp} from '@capacitor/app';
+import {ScreenOrientation, type OrientationLockType} from '@capacitor/screen-orientation';
 import {Capacitor} from '@capacitor/core';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
@@ -138,25 +139,58 @@ export default function App() {
   const portraitSurface = useRef<SurfaceId>(activeSurface);
   const surfaceRef = useRef<SurfaceId>(activeSurface);
   surfaceRef.current = activeSurface;
+  const landscapeRef = useRef(settings.landscapeSurface);
+  landscapeRef.current = settings.landscapeSurface;
   const navigateRef = useRef(navigateSurface);
   navigateRef.current = navigateSurface;
+  const side = useRef<OrientationLockType>('portrait-primary');
+  // Auto tilt reads gravity itself, so it works with the phone's auto-rotate off.
   useEffect(() => {
     if (!settings.autoTilt) return;
-    const landscape = window.matchMedia('(orientation: landscape)');
-    const turn = () => {
-      // The on-screen keyboard shrinks the page and can look like a rotation.
-      if (document.activeElement?.matches('input, textarea')) return;
-      if (landscape.matches) {
+    let candidate = side.current;
+    let since = 0;
+    const onMotion = (ev: DeviceMotionEvent) => {
+      const g = ev.accelerationIncludingGravity;
+      if (!g || g.x === null || g.y === null) return;
+      let next = side.current;
+      // Lying flat or in between keeps the current side.
+      if (Math.abs(g.x) > 6.5 && Math.abs(g.y) < 5) next = g.x > 0 ? 'landscape-primary' : 'landscape-secondary';
+      else if (g.y > 6.5 && Math.abs(g.x) < 5) next = 'portrait-primary';
+      const now = performance.now();
+      if (next !== candidate) {
+        candidate = next;
+        since = now;
+        return;
+      }
+      if (next === side.current || now - since < 250) return;
+      const wasSideways = side.current.startsWith('landscape');
+      const sideways = next.startsWith('landscape');
+      side.current = next;
+      if (Capacitor.isNativePlatform()) void ScreenOrientation.lock({orientation: next}).catch(() => {});
+      if (wasSideways === sideways) return;
+      (document.activeElement as HTMLElement | null)?.blur();
+      if (sideways) {
         portraitSurface.current = surfaceRef.current;
         // The game pad is already sideways, so turning the phone keeps it open.
-        navigateRef.current(surfaceRef.current === 'control' ? 'control' : settings.landscapeSurface);
+        navigateRef.current(surfaceRef.current === 'control' ? 'control' : landscapeRef.current);
       } else {
         navigateRef.current(portraitSurface.current);
       }
     };
-    landscape.addEventListener('change', turn);
-    return () => landscape.removeEventListener('change', turn);
-  }, [settings.autoTilt, settings.landscapeSurface]);
+    window.addEventListener('devicemotion', onMotion);
+    return () => {
+      window.removeEventListener('devicemotion', onMotion);
+      side.current = 'portrait-primary';
+      if (Capacitor.isNativePlatform()) void ScreenOrientation.unlock().catch(() => {});
+    };
+  }, [settings.autoTilt]);
+
+  useEffect(() => {
+    if (!side.current.startsWith('landscape')) return;
+    if (activeSurface === 'keyboard' || activeSurface === 'control' || activeSurface === 'cursor') {
+      updateSettings({landscapeSurface: activeSurface});
+    }
+  }, [activeSurface]);
 
   // Android's back button and gesture go back one screen.
   const backRef = useRef(() => {});
